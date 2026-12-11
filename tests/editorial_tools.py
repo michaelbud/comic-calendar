@@ -259,7 +259,7 @@ def taxonomy_management(page, comic, draft):
     assert terms(draft, "cc_category") == {original["name"]}
 
     page.locator(f'[name="terms[]"][value="{original["term_id"]}"]').check()
-    page.locator('[name="task"]').select_option("merge")
+    page.locator('select[name="task"]').select_option("merge")
     page.locator('[name="target"]').fill(str(destination["term_id"]))
     page.get_by_role("button", name="Preview taxonomy changes").click()
     expect(page.get_by_role("heading", name="Taxonomy preview · Merge terms")).to_be_visible()
@@ -269,7 +269,7 @@ def taxonomy_management(page, comic, draft):
     assert terms(draft, "cc_category") == {destination["name"]}
 
     page.locator(f'[name="terms[]"][value="{destination["term_id"]}"]').check()
-    page.locator('[name="task"]').select_option("delete")
+    page.locator('select[name="task"]').select_option("delete")
     page.get_by_role("button", name="Preview taxonomy changes").click()
     expect(page.get_by_text("Remove only unused terms that have no child terms.")).to_be_visible()
     print("PASS previewed assignments and merges preserve comic relationships and block used-term removal")
