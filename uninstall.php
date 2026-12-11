@@ -3,7 +3,7 @@
  * Remove legacy cache entries. Preserve editorial data and saved settings.
  */
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-    exit;
+	exit;
 }
 
 delete_transient( 'coh_all_comic_ids' );

@@ -705,3 +705,35 @@ body.cc-lightbox-open { overflow:hidden; }
     max-width: 100%;
     height: auto;
 }
+
+@container (max-width: 550px) {
+    .cc-library .cc-library-filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .65em .75em;
+        align-items: end;
+    }
+
+    .cc-library .cc-gallery-search {
+        grid-column: 1 / -1;
+    }
+
+    .cc-library .cc-gallery-search input,
+    .cc-library .cc-library-filters select {
+        width: 100%;
+    }
+
+    .cc-library .cc-library-filters .cc-gallery-check {
+        align-self: center;
+        line-height: 1.25;
+    }
+
+    .cc-library .cc-library-filters button {
+        justify-self: start;
+    }
+
+    .cc-library .cc-library-filters > a {
+        justify-self: end;
+        padding-block: .35em;
+    }
+}
