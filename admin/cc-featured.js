@@ -20,21 +20,22 @@
             $.post( ajaxurl, {
                 action: 'cc_toggle_featured',
                 nonce: ccFeatured.nonce,
-                postId: postId
+                postId: postId,
+                featured: $button.attr( 'aria-pressed' ) === 'true' ? '0' : '1'
             } ).done( function( response ) {
                 if ( response && response.success ) {
                     var isFeatured = response.data && response.data.featured === 1;
 
-                    $button.attr( 'aria-pressed', isFeatured ? '1' : '0' );
+                    $button.attr( 'aria-pressed', isFeatured ? 'true' : 'false' );
                     $button.data( 'featured', isFeatured ? 1 : 0 );
                     $button.find( '.dashicons' )
                         .removeClass( 'dashicons-star-filled dashicons-star-empty' )
                         .addClass( isFeatured ? 'dashicons-star-filled' : 'dashicons-star-empty' );
                 } else {
-                    window.alert( response && response.data && response.data.message ? response.data.message : 'Unable to update featured status.' );
+                    window.alert( response && response.data && response.data.message ? response.data.message : ccFeatured.error );
                 }
             } ).fail( function() {
-                window.alert( 'Unable to update featured status.' );
+                window.alert( ccFeatured.error );
             } ).always( function() {
                 $button.prop( 'disabled', false );
             } );
