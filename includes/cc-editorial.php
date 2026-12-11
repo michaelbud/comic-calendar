@@ -119,7 +119,7 @@ function cc_editorial_footer() {
 		if ( ! $body && ! $image && ! $url ) {
 			continue;
 		}
-		$html .= '<section>';
+		$html .= 'copyright' === $prefix ? '<section class="cc-copyright-notice">' : '<section>';
 		if ( $title ) {
 			$html .= '<h2>' . esc_html( $title ) . '</h2>';
 		}

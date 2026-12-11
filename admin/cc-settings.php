@@ -105,8 +105,8 @@ function cc_settings_fields() {
 			'archive_categories'  => array( 'slugs', __( 'Limit archive selection to category slugs (comma-separated)', 'comic-calendar' ) ),
 			'archive_collections' => array( 'slugs', __( 'Limit archive selection to public collection slugs (comma-separated)', 'comic-calendar' ) ),
 			'favorites'           => array( 'checkbox', __( 'Enable anonymous Reader Favorites', 'comic-calendar' ) ),
-			'favorites_counts'    => array( 'checkbox', __( 'Show public appreciation counts', 'comic-calendar' ) ),
-			'favorites_label'     => array( 'label', __( 'Appreciation button label', 'comic-calendar' ) ),
+			'favorites_counts'    => array( 'checkbox', __( 'Show public laugh counts', 'comic-calendar' ) ),
+			'favorites_label'     => array( 'label', __( 'Laugh reaction label', 'comic-calendar' ) ),
 		),
 		'content'   => array(
 			'books'       => array( 'checkbox', __( 'Enable book promotion', 'comic-calendar' ) ),
@@ -308,6 +308,11 @@ function cc_render_setting_field( $key, $field, $value ) {
 				<input id="<?php echo esc_attr( $id ); ?>" type="number" min="<?php echo esc_attr( $field[2] ?? 0 ); ?>" max="<?php echo esc_attr( $field[3] ?? PHP_INT_MAX ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>">
 			<?php else : ?>
 				<input id="<?php echo esc_attr( $id ); ?>" class="regular-text" type="<?php echo 'url' === $field[0] ? 'url' : 'text'; ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>">
+			<?php endif; ?>
+			<?php if ( 'masthead' === $key ) : ?>
+				<p class="description"><?php esc_html_e( 'Leave blank if the page template already shows the heading you want.', 'comic-calendar' ); ?></p>
+			<?php elseif ( 'default_author' === $key ) : ?>
+				<p class="description"><?php esc_html_e( 'Enter the full byline as it should appear. Control its visibility under Comic display.', 'comic-calendar' ); ?></p>
 			<?php endif; ?>
 		</td>
 	</tr>

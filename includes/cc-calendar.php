@@ -31,11 +31,15 @@ function cc_calendar_legend() {
 	if ( cc_library_options()['missed'] ) {
 		$states['missed'] = __( 'No comic published', 'comic-calendar' );
 	}
+	$symbols = array(
+		'published' => '12',
+		'starred'   => '★',
+	);
 
 	$html = '<ul class="cc-calendar-legend" aria-label="' . esc_attr__( 'Calendar key', 'comic-calendar' ) . '">';
 	foreach ( $states as $key => $label ) {
 		$class  = 'missed' === $key ? 'cc-missed-face' : 'cc-legend-' . $key;
-		$symbol = 'starred' === $key ? '★' : '';
+		$symbol = $symbols[ $key ] ?? '';
 		$html  .= '<li><span class="' . esc_attr( $class ) . '" aria-hidden="true">' . esc_html( $symbol ) . '</span>' . esc_html( $label ) . '</li>';
 	}
 	return $html . '</ul>';
@@ -82,12 +86,14 @@ function cc_library_calendar( $base = '' ) {
 	?>
 	<section class="cc-library-calendar">
 		<h2><?php echo esc_html( cc_get_calendar_title() ); ?></h2>
-		<nav class="cc-library-strip-nav" aria-label="<?php esc_attr_e( 'Calendar navigation', 'comic-calendar' ); ?>">
-			<?php echo cc_calendar_pager_link( $prev_url, $monthly ? __( 'Previous month', 'comic-calendar' ) : __( 'Previous year', 'comic-calendar' ), __( '← Previous', 'comic-calendar' ) ); ?>
-			<strong class="cc-calendar-period"><?php echo esc_html( $monthly ? wp_date( 'F Y', $month->getTimestamp() ) : $year ); ?></strong>
-			<?php echo cc_calendar_pager_link( $next_url, $monthly ? __( 'Next month', 'comic-calendar' ) : __( 'Next year', 'comic-calendar' ), __( 'Next →', 'comic-calendar' ) ); ?>
+		<nav class="cc-library-strip-nav cc-calendar-navigation" aria-label="<?php esc_attr_e( 'Calendar navigation', 'comic-calendar' ); ?>">
+			<div class="cc-calendar-pagination">
+				<?php echo cc_calendar_pager_link( $prev_url, $monthly ? __( 'Previous month', 'comic-calendar' ) : __( 'Previous year', 'comic-calendar' ), is_rtl() ? '→' : '←' ); ?>
+				<strong class="cc-calendar-period"><?php echo esc_html( $monthly ? wp_date( 'F Y', $month->getTimestamp() ) : $year ); ?></strong>
+				<?php echo cc_calendar_pager_link( $next_url, $monthly ? __( 'Next month', 'comic-calendar' ) : __( 'Next year', 'comic-calendar' ), is_rtl() ? '←' : '→' ); ?>
+			</div>
 			<?php if ( $options['calendar_switch'] ) : ?>
-				<a href="<?php echo esc_url( cc_library_url( 'calendar', $keep + $switch, $base ) ); ?>"><?php echo esc_html( $monthly ? __( 'Annual view', 'comic-calendar' ) : __( 'Monthly view', 'comic-calendar' ) ); ?></a>
+				<a class="cc-calendar-mode" href="<?php echo esc_url( cc_library_url( 'calendar', $keep + $switch, $base ) ); ?>"><?php echo esc_html( $monthly ? __( 'Annual view', 'comic-calendar' ) : __( 'Monthly view', 'comic-calendar' ) ); ?></a>
 			<?php endif; ?>
 		</nav>
 		<?php echo cc_calendar_legend(); ?>

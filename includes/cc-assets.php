@@ -36,8 +36,9 @@ function cc_register_assets() {
 			'copied'       => __( 'Comic link copied.', 'comic-calendar' ),
 			'copyManually' => __( 'Copy the selected comic link.', 'comic-calendar' ),
 			'shareError'   => __( 'The share menu could not be opened.', 'comic-calendar' ),
-			'thanks'       => __( 'Thanks for letting us know you laughed.', 'comic-calendar' ),
-			'voteError'    => __( 'Appreciation could not be saved. Try again.', 'comic-calendar' ),
+			'thanks'       => __( 'Reaction saved.', 'comic-calendar' ),
+			'voteRemoved'  => __( 'Reaction removed.', 'comic-calendar' ),
+			'voteError'    => __( 'Reaction could not be saved. Try again.', 'comic-calendar' ),
 		)
 	);
 }

@@ -42,7 +42,7 @@ function cc_library_defaults() {
 		'show_title'          => 1,
 		'show_date'           => 1,
 		'caption'             => 0,
-		'show_author'         => 0,
+		'show_author'         => 1,
 		'show_description'    => 0,
 		'lightbox'            => 1,
 		'lightbox_title'      => 1,
@@ -270,12 +270,7 @@ function cc_library_latest( $id = 0 ) {
 			}
 			?>
 			<?php if ( $options['show_author'] && $author ) : ?>
-				<span>
-				<?php
-				/* translators: %s: the author name. */
-					echo esc_html( sprintf( __( 'By %s', 'comic-calendar' ), $author ) );
-				?>
-					</span>
+				<span class="cc-comic-author"><?php echo esc_html( $author ); ?></span>
 			<?php endif; ?>
 			<?php echo cc_library_star( $id ); ?>
 		</div>
@@ -287,6 +282,7 @@ function cc_library_latest( $id = 0 ) {
 				<?php endif; ?>
 			</figure>
 		<?php endif; ?>
+		<?php echo cc_appreciation_control( $id ); ?>
 		<nav class="cc-library-strip-nav" aria-label="<?php esc_attr_e( 'Comic navigation', 'comic-calendar' ); ?>">
 			<?php
 			foreach ( $nav as $key => $url ) {
@@ -294,7 +290,6 @@ function cc_library_latest( $id = 0 ) {
 			}
 			?>
 		</nav>
-		<?php echo cc_appreciation_control( $id ); ?>
 		<?php echo cc_sharing_controls( $id ); ?>
 		<?php if ( $transcript ) : ?>
 			<details class="cc-comic-transcript">
@@ -338,8 +333,7 @@ function cc_library_render() {
 	$base    = cc_library_context_url();
 	$id      = cc_library_explicit_id();
 	$html    = '<div class="cc-library">';
-	$title   = get_the_title( get_queried_object_id() );
-	if ( $options['masthead'] && $title !== $options['masthead'] ) {
+	if ( $options['masthead'] ) {
 		$html .= '<h2 class="cc-library-masthead">' . esc_html( $options['masthead'] ) . '</h2>';
 	}
 	if ( $options['subtitle'] ) {

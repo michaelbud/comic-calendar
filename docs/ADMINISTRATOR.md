@@ -4,7 +4,7 @@
 
 Choose a published page under **Comics → Settings → General → Comic display page**. Put `[comic_calendar]` on that page. The page’s URL is the base for individual comics. Preserve its slug and parent if the site already has shared comic links.
 
-Enable **the editorial library** in General to add Latest Comic, Gallery and Calendar to plain shortcodes. Change tab and comic navigation labels here. Latest Comic is the default view when the library is enabled. An individual comic URL opens that comic regardless of the landing view. The masthead and subtitle are optional. A masthead identical to the WordPress page title is omitted.
+Enable **the editorial library** in General to add Latest Comic, Gallery and Calendar to plain shortcodes. Change tab and comic navigation labels here. Latest Comic is the default view when the library is enabled. An individual comic URL opens that comic regardless of the landing view. The masthead and subtitle are optional. Leave the masthead blank if the page template already displays the heading you want.
 
 For a wider layout, select the theme’s full-width page template in the page editor or Site Editor. Comic Calendar uses the available content width and inherits the theme’s font by default.
 
@@ -31,7 +31,7 @@ Use the native title, featured image, publication date, post body and excerpt. G
 - **Caption or punchline** holds the wording that readers see in the art. It remains searchable with any visibility setting. Enable the global caption setting for work with separate captions or set a per-comic Show or Hide override.
 - **Transcript** describes the action and includes dialogue in reading order. Readers can open it under the comic.
 - **Editorial description** uses the excerpt or post body. The Comic display tab controls whether it appears.
-- **Comic author attribution** can be entered on a comic or inherited from the General tab. Enable display in Comic display.
+- **Comic author attribution** uses the full byline from the comic, with the General setting as its fallback. Show or hide the byline under Comic display.
 
 Use the star in **Comics → All Comics** or the comic editor to mark Editor’s Choice. Select several comics and use **Mark as featured** or **Remove featured status** to update them together. Editor’s Picks reflects the same stars. Choose its title and the featured designation under Discovery.
 
@@ -50,9 +50,9 @@ Publishers who want the specification’s suggested starter categories can enter
 
 ## Reader appreciation
 
-Enable **Reader Favorites** under Discovery. Customize the Made Me Laugh label and choose whether the count is public. The feature adds a Reader Favorites Gallery sort and filtering option. Readers can appreciate a comic anonymously.
+Enable **Reader Favorites** under Discovery to show emoji reactions below each comic. Readers can choose, change, or clear one anonymous reaction per comic. Customize the laugh reaction’s accessible label and choose whether to display the laugh count. Laugh reactions, including existing Made Me Laugh votes, drive the Reader Favorites Gallery sort and filter.
 
-Under **Comics → Reader Appreciation**, administrators can review totals and confirm a reset for an individual comic. The All Comics screen can sort by appreciation count. Turning off the feature keeps the recorded counts. [Storage, rate limiting, and privacy](ARCHITECTURE.md)
+Under **Comics → Reader Appreciation**, administrators can review the count for each reaction and confirm a reset for an individual comic. The All Comics screen can sort by laugh count. Turning off the feature keeps the recorded reactions. [Storage, rate limiting, and privacy](ARCHITECTURE.md)
 
 ## Books and editorial content
 

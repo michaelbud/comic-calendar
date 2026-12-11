@@ -30,13 +30,14 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def request(path, status=200, client=None, write=False, origin=BASE, redirects=True):
+def request(path, status=200, client=None, write=False, origin=BASE, redirects=True, payload=None):
     client = client or build_opener(*([] if redirects else [NoRedirect()]))
     headers = {}
     if write:
         headers = {"Content-Type": "application/json", "X-CC-Appreciation": "1", "Origin": origin}
     try:
-        response = client.open(Request(BASE + path, data=b"{}" if write else None, headers=headers), timeout=20)
+        data = json.dumps(payload or {}).encode() if write else None
+        response = client.open(Request(BASE + path, data=data, headers=headers), timeout=20)
     except HTTPError as error:
         response = error
     with response:
@@ -150,6 +151,20 @@ def browsing(ids):
     print("PASS views, search, pagination, collections, calendar edges and visibility")
 
 
+def branding(ids):
+    original = wp("option", "get", "cc_library_options", "--format=json")
+    try:
+        set_library(merge=True, masthead="Comic Library", subtitle="The Fiscal Funny Section", default_author="by Michael Bud")
+        html(detail(ids["square"]), 'class="cc-library-masthead">Comic Library</h2>',
+             'class="cc-library-subtitle">The Fiscal Funny Section</p>', 'class="cc-comic-author">by Michael Bud</span>')
+        html(detail(ids["latest"]), 'class="cc-comic-author">Test Cartoonist</span>')
+        set_library(merge=True, show_author=0)
+        assert 'class="cc-comic-author"' not in html(detail(ids["square"]))
+    finally:
+        wp("option", "update", "cc_library_options", original, "--format=json")
+    print("PASS matching page title, saved subtitle, default and per-comic bylines, and explicit author visibility")
+
+
 def seo(ids):
     page = Metadata(html(detail(ids["latest"]))).tags
     assert page["canonical"] == [BASE + detail(ids["latest"])]
@@ -188,6 +203,13 @@ def engagement(ids):
         list(pool.map(lambda client: request(target, client=client, write=True), clients))
     new = json.loads(request(target, client=initial)[0])
     assert new["count"] == first["count"] + len(clients)
+    request(target, 400, client=initial, write=True, payload={"reaction": "invalid"})
+    changed = json.loads(request(target, client=initial, write=True, payload={"reaction": "eye_roll"})[0])
+    assert changed == {"voted": False, "reaction": "eye_roll", "count": new["count"] - 1}
+    cleared = json.loads(request(target, client=initial, write=True, payload={"reaction": None})[0])
+    assert cleared == {**changed, "reaction": None}
+    other = API + "/appreciation/" + str(ids["leap_one"])
+    request(other, client=initial, write=True, payload={"reaction": "straight"})
     request(API + "/appreciation/" + str(ids["password"]), 404, client=initial)
     request(API + "/artwork/" + str(ids["private"]), 404)
     artwork = json.loads(request(API + "/artwork/" + str(ids["latest"]))[0])
@@ -197,11 +219,11 @@ def engagement(ids):
     assert "The Leap Day Ledger" not in favorites
 
     # Saturate a disposable peer bucket, then clear the test rate state for browser checks.
-    for _ in range(30 - 2 - len(clients)):
+    for _ in range(30 - 5 - len(clients)):
         request(target, client=initial, write=True)
     request(target, 429, client=initial, write=True)
     wp("eval", "global $wpdb; list( , $table ) = cc_appreciation_tables(); $wpdb->query( \"DELETE FROM $table\" );")
-    print("PASS anonymous, duplicate, concurrent, cross-origin, status, sort and rate checks")
+    print("PASS anonymous reactions, changing and clearing, concurrency, cross-origin, Favorites and rate checks")
 
 
 def discovery(ids):
@@ -292,6 +314,7 @@ def main():
     assert saved["enabled"] == 1, "The fixture site's Editorial Library setting did not persist"
     wp("eval", "global $wpdb; list( , $table ) = cc_appreciation_tables(); $wpdb->query( \"DELETE FROM $table\" );")
     browsing(ids)
+    branding(ids)
     seo(ids)
     discovery(ids)
     engagement(ids)

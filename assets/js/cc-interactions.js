@@ -83,14 +83,14 @@
     });
 
     var readerSession = null;
-    var appreciationStatuses = new Map();
+    var appreciationGroups = new Map();
 
-    function voteRequest(url, write) {
+    function voteRequest(url, reaction) {
         var options = { credentials: 'same-origin', cache: 'no-store' };
-        if (write) {
+        if (reaction !== undefined) {
             options.method = 'POST';
             options.headers = { 'Content-Type': 'application/json', 'X-CC-Appreciation': '1' };
-            options.body = '{}';
+            options.body = JSON.stringify({ reaction: reaction });
         }
         return fetch(url, options).then(function (response) {
             return response.json().then(function (data) {
@@ -103,56 +103,71 @@
     }
 
     function setAppreciation(container, data, message) {
-        var button = container.querySelector('[data-cc-appreciate]');
         var count = container.querySelector('[data-cc-vote-count]');
+        var reaction = data.reaction === undefined && data.voted ? 'laugh' : data.reaction;
         if (count && typeof data.count === 'number') {
             count.textContent = data.count.toLocaleString(document.documentElement.lang || undefined);
         }
-        button.setAttribute('aria-pressed', data.voted ? 'true' : 'false');
+        container.querySelectorAll('[data-cc-appreciate]').forEach(function (button) {
+            button.setAttribute('aria-pressed', String((button.dataset.ccAppreciate || 'laugh') === reaction));
+        });
         container.querySelector('[data-cc-vote-status]').textContent = message || '';
     }
 
-    document.querySelectorAll('[data-cc-appreciate]').forEach(function (button) {
-        var container = button.closest('[data-cc-appreciation]');
+    document.querySelectorAll('[data-cc-appreciation]').forEach(function (container) {
         var url = container.dataset.ccAppreciation;
-        button.hidden = false;
-        if (!appreciationStatuses.has(url)) {
-            appreciationStatuses.set(url, voteRequest(url, false));
+        if (!appreciationGroups.has(url)) {
+            appreciationGroups.set(url, []);
         }
-        appreciationStatuses.get(url).then(function (data) {
-            if (!button.hasAttribute('aria-busy') && button.getAttribute('aria-pressed') !== 'true') {
+        appreciationGroups.get(url).push(container);
+    });
+
+    appreciationGroups.forEach(function (containers, url) {
+        var pending = false;
+        var status = voteRequest(url).then(function (data) {
+            containers.forEach(function (container) {
                 setAppreciation(container, data);
-            }
+            });
         }).catch(function () {
             // The rendered count remains available if the status request fails.
         });
 
-        button.addEventListener('click', function () {
-            if (button.getAttribute('aria-busy') === 'true' || button.getAttribute('aria-pressed') === 'true') {
-                return;
+        containers.forEach(function (container) {
+            var buttons = container.querySelector('.cc-reaction-buttons');
+            if (buttons) {
+                buttons.hidden = false;
             }
-            button.setAttribute('aria-busy', 'true');
-            if (!readerSession) {
-                var sessionUrl = new URL(url, document.baseURI);
-                sessionUrl.searchParams.set('session', '1');
-                readerSession = voteRequest(sessionUrl.href, false).catch(function (error) {
+            container.querySelectorAll('[data-cc-appreciate]').forEach(function (button) {
+                button.hidden = false;
+            });
+
+            container.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-cc-appreciate]');
+                if (!button || pending) {
+                    return;
+                }
+                pending = true;
+                button.setAttribute('aria-busy', 'true');
+                if (!readerSession) {
+                    var sessionUrl = new URL(url, document.baseURI);
+                    sessionUrl.searchParams.set('session', '1');
+                    readerSession = voteRequest(sessionUrl.href);
+                }
+                Promise.all([status, readerSession]).then(function () {
+                    var selected = button.getAttribute('aria-pressed') === 'true';
+                    return voteRequest(url, selected ? null : (button.dataset.ccAppreciate || 'laugh'));
+                }).then(function (data) {
+                    containers.forEach(function (sameComic) {
+                        var message = data.reaction ? ccInteractionText.thanks : ccInteractionText.voteRemoved;
+                        setAppreciation(sameComic, data, sameComic === container ? message : '');
+                    });
+                }).catch(function (error) {
                     readerSession = null;
-                    throw error;
+                    container.querySelector('[data-cc-vote-status]').textContent = error.message || ccInteractionText.voteError;
+                }).finally(function () {
+                    pending = false;
+                    button.removeAttribute('aria-busy');
                 });
-            }
-            readerSession.then(function () {
-                return voteRequest(url, true);
-            }).then(function (data) {
-                document.querySelectorAll('[data-cc-appreciation]').forEach(function (sameComic) {
-                    if (sameComic.dataset.ccAppreciation === url) {
-                        setAppreciation(sameComic, data, sameComic === container ? ccInteractionText.thanks : '');
-                    }
-                });
-            }).catch(function (error) {
-                readerSession = null;
-                container.querySelector('[data-cc-vote-status]').textContent = error.message || ccInteractionText.voteError;
-            }).finally(function () {
-                button.removeAttribute('aria-busy');
             });
         });
     });

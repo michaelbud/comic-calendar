@@ -15,11 +15,11 @@ function cc_appreciation_tables() {
 }
 
 function cc_appreciation_ready() {
-	return '1' === (string) get_option( 'cc_appreciation_schema', '' );
+	return '2' === (string) get_option( 'cc_appreciation_schema', '' );
 }
 
 function cc_appreciation_install() {
-	if ( cc_appreciation_ready() || ! cc_library_options()['favorites'] ) {
+	if ( cc_appreciation_ready() || ( ! get_option( 'cc_appreciation_schema' ) && ! cc_library_options()['favorites'] ) ) {
 		return;
 	}
 
@@ -32,6 +32,7 @@ function cc_appreciation_install() {
             comic_id bigint(20) unsigned NOT NULL,
             reader_key char(64) NOT NULL,
             voted_at datetime NOT NULL,
+            reaction varchar(12) NOT NULL DEFAULT 'laugh',
             PRIMARY KEY  (comic_id,reader_key)
         ) $charset;"
 	);
@@ -44,9 +45,9 @@ function cc_appreciation_install() {
             KEY expires (expires)
         ) $charset;"
 	);
-	if ( $votes === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $votes ) ) )
+	if ( 'reaction' === $wpdb->get_var( "SHOW COLUMNS FROM $votes LIKE 'reaction'" )
 		&& $limits === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $limits ) ) ) ) {
-		update_option( 'cc_appreciation_schema', '1', false );
+		update_option( 'cc_appreciation_schema', '2', false );
 	}
 }
 add_action( 'add_option_cc_library_options', 'cc_appreciation_install' );
@@ -159,7 +160,22 @@ function cc_appreciation_total( $id ) {
 	}
 	global $wpdb;
 	list( $votes ) = cc_appreciation_tables();
-	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $votes WHERE comic_id = %d", $id ) );
+	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $votes WHERE comic_id = %d AND reaction = 'laugh'", $id ) );
+}
+
+function cc_appreciation_reactions() {
+	return array(
+		'laugh'    => array( '😂', __( 'Laugh', 'comic-calendar' ) ),
+		'eye_roll' => array( '🙄', __( 'Eye roll', 'comic-calendar' ) ),
+		'straight' => array( '😐', __( 'Straight face', 'comic-calendar' ) ),
+		'eyebrow'  => array( '🤨', __( 'Raised eyebrow', 'comic-calendar' ) ),
+	);
+}
+
+function cc_appreciation_breakdown( $id ) {
+	global $wpdb;
+	list( $votes ) = cc_appreciation_tables();
+	return $wpdb->get_results( $wpdb->prepare( "SELECT reaction, COUNT(*) AS total FROM $votes WHERE comic_id = %d GROUP BY reaction", $id ), OBJECT_K );
 }
 
 function cc_appreciation_response( WP_REST_Request $request ) {
@@ -186,30 +202,51 @@ function cc_appreciation_response( WP_REST_Request $request ) {
 		if ( ! $reader || '1' !== $request->get_header( 'x_cc_appreciation' ) || ! $request->is_json_content_type() ) {
 			return new WP_Error( 'cc_appreciation_cookie', __( 'Allow first-party cookies and try again.', 'comic-calendar' ), array( 'status' => 403 ) );
 		}
+		$params = $request->get_json_params() ?? array();
+		// Requests from the original appreciation button record a laugh.
+		$reaction = is_array( $params ) && array_key_exists( 'reaction', $params ) ? $params['reaction'] : 'laugh';
+		if ( ! is_array( $params ) || ( null !== $reaction && ( ! is_string( $reaction ) || ! isset( cc_appreciation_reactions()[ $reaction ] ) ) ) ) {
+			return new WP_Error( 'cc_appreciation_reaction', __( 'Choose one of the available reactions.', 'comic-calendar' ), array( 'status' => 400 ) );
+		}
 		if ( ! cc_appreciation_allow_request() ) {
 			return new WP_Error( 'cc_appreciation_rate', __( 'Too many appreciation requests. Try again in a few minutes.', 'comic-calendar' ), array( 'status' => 429 ) );
 		}
 
-		$inserted = $wpdb->query(
-			$wpdb->prepare(
-				"INSERT IGNORE INTO $votes (comic_id, reader_key, voted_at)
-                SELECT ID, %s, UTC_TIMESTAMP() FROM {$wpdb->posts}
-                WHERE ID = %d AND post_type = 'cc_comic' AND post_status = 'publish' AND post_password = ''",
-				$reader,
-				$id
-			)
-		);
-		if ( false === $inserted ) {
-			return new WP_Error( 'cc_appreciation_storage', __( 'Appreciation could not be saved. Try again.', 'comic-calendar' ), array( 'status' => 503 ) );
+		if ( null === $reaction ) {
+			$saved = $wpdb->delete(
+				$votes,
+				array(
+					'comic_id'   => $id,
+					'reader_key' => $reader,
+				),
+				array( '%d', '%s' )
+			);
+		} else {
+			$saved = $wpdb->query(
+				$wpdb->prepare(
+					"INSERT INTO $votes (comic_id, reader_key, voted_at, reaction)
+                    SELECT ID, %s, UTC_TIMESTAMP(), %s FROM {$wpdb->posts}
+                    WHERE ID = %d AND post_type = 'cc_comic' AND post_status = 'publish' AND post_password = ''
+                    ON DUPLICATE KEY UPDATE reaction = %s",
+					$reader,
+					$reaction,
+					$id,
+					$reaction
+				)
+			);
+		}
+		if ( false === $saved ) {
+			return new WP_Error( 'cc_appreciation_storage', __( 'Reaction could not be saved. Try again.', 'comic-calendar' ), array( 'status' => 503 ) );
 		}
 	} else {
 		$reader = cc_appreciation_reader( '1' === $request->get_param( 'session' ) );
 	}
 
-	$voted = $reader && (bool) $wpdb->get_var(
-		$wpdb->prepare( "SELECT 1 FROM $votes WHERE comic_id = %d AND reader_key = %s", $id, $reader )
+	$reaction = $reader ? $wpdb->get_var( $wpdb->prepare( "SELECT reaction FROM $votes WHERE comic_id = %d AND reader_key = %s", $id, $reader ) ) : null;
+	$data     = array(
+		'voted'    => 'laugh' === $reaction,
+		'reaction' => $reaction,
 	);
-	$data  = array( 'voted' => $voted );
 	if ( $options['favorites_counts'] ) {
 		$data['count'] = cc_appreciation_total( $id );
 	}
@@ -242,18 +279,32 @@ function cc_appreciation_control( $id ) {
 	}
 
 	cc_enqueue_interactions();
-	$count = $options['favorites_counts'] ? cc_appreciation_total( $id ) : '';
-	return '<div class="cc-appreciation" data-cc-appreciation="' . esc_url( rest_url( 'comic-calendar/v1/appreciation/' . $id ) ) . '">'
-		. '<button hidden type="button" data-cc-appreciate aria-pressed="false">' . esc_html( $options['favorites_label'] ) . '</button>'
-		. ( '' !== $count ? '<span data-cc-vote-count aria-label="' . esc_attr__( 'Reader appreciations', 'comic-calendar' ) . '">' . esc_html( number_format_i18n( $count ) ) . '</span>' : '' )
-		. '<span data-cc-vote-status role="status"></span></div>';
+	ob_start();
+	?>
+	<div class="cc-appreciation" data-cc-appreciation="<?php echo esc_url( rest_url( 'comic-calendar/v1/appreciation/' . $id ) ); ?>">
+		<div class="cc-reaction-buttons" role="group" aria-label="<?php esc_attr_e( 'React to this comic', 'comic-calendar' ); ?>" hidden>
+			<?php foreach ( cc_appreciation_reactions() as $reaction => list( $emoji, $label ) ) : ?>
+				<?php $label = 'laugh' === $reaction && $options['favorites_label'] ? $options['favorites_label'] : $label; ?>
+				<button type="button" data-cc-appreciate="<?php echo esc_attr( $reaction ); ?>" aria-pressed="false" aria-label="<?php echo esc_attr( $label ); ?>" title="<?php echo esc_attr( $label ); ?>">
+					<span aria-hidden="true"><?php echo esc_html( $emoji ); ?></span>
+				</button>
+			<?php endforeach; ?>
+		</div>
+		<?php if ( $options['favorites_counts'] ) : ?>
+			<span class="cc-reaction-count"><?php esc_html_e( 'Laughs', 'comic-calendar' ); ?> <span data-cc-vote-count><?php echo esc_html( number_format_i18n( cc_appreciation_total( $id ) ) ); ?></span></span>
+		<?php endif; ?>
+		<span data-cc-vote-status role="status"></span>
+	</div>
+	<?php
+	return ob_get_clean();
 }
 
 add_filter(
 	'posts_clauses',
 	function ( $clauses, $query ) {
-		$sort     = $query->get( 'cc_order_by_favorites' );
-		$positive = $query->get( 'cc_has_favorites' );
+		$all      = $query->get( 'cc_order_by_reactions' );
+		$sort     = $all ? 'desc' : $query->get( 'cc_order_by_favorites' );
+		$positive = $all || $query->get( 'cc_has_favorites' );
 		if ( ( ! $sort && ! $positive ) || ! cc_appreciation_ready() ) {
 			if ( $positive && ! cc_appreciation_ready() ) {
 				$clauses['where'] .= ' AND 1 = 0';
@@ -263,7 +314,8 @@ add_filter(
 
 		global $wpdb;
 		list( $votes )    = cc_appreciation_tables();
-		$clauses['join'] .= " LEFT JOIN (SELECT comic_id, COUNT(*) AS total FROM $votes GROUP BY comic_id) cc_votes ON cc_votes.comic_id = {$wpdb->posts}.ID";
+		$filter           = $all ? '' : " WHERE reaction = 'laugh'";
+		$clauses['join'] .= " LEFT JOIN (SELECT comic_id, COUNT(*) AS total FROM $votes $filter GROUP BY comic_id) cc_votes ON cc_votes.comic_id = {$wpdb->posts}.ID";
 		if ( $positive ) {
 			$clauses['where'] .= ' AND cc_votes.total > 0';
 		}

@@ -90,7 +90,7 @@ add_filter(
 		$columns['cc_artwork']           = __( 'Artwork', 'comic-calendar' );
 		$columns['cc_caption_available'] = __( 'Caption', 'comic-calendar' );
 		if ( cc_library_options()['favorites'] ) {
-			$columns['cc_appreciation'] = __( 'Appreciations', 'comic-calendar' );
+			$columns['cc_appreciation'] = __( 'Laughs', 'comic-calendar' );
 		}
 		return $columns;
 	}

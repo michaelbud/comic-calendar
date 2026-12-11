@@ -28,18 +28,18 @@ function cc_appreciation_admin_url( $args = array() ) {
 }
 
 function cc_render_appreciation_report() {
-	$page    = max( 1, min( 100000, absint( cc_library_param( 'report_page' ) ) ) );
-	$list    = cc_library_query(
+	$page      = max( 1, min( 100000, absint( cc_library_param( 'report_page' ) ) ) );
+	$list      = cc_library_query(
 		array(
 			'posts_per_page'        => 25,
 			'paged'                 => $page,
 			'no_found_rows'         => false,
-			'cc_order_by_favorites' => true,
-			'cc_has_favorites'      => true,
+			'cc_order_by_reactions' => true,
 			'cache_results'         => false,
 		)
 	);
-	$confirm = absint( cc_library_param( 'reset_comic' ) );
+	$confirm   = absint( cc_library_param( 'reset_comic' ) );
+	$reactions = cc_appreciation_reactions();
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Reader Appreciation', 'comic-calendar' ); ?></h1>
@@ -65,14 +65,19 @@ function cc_render_appreciation_report() {
 			<table class="widefat striped">
 				<thead><tr>
 					<th scope="col"><?php esc_html_e( 'Comic', 'comic-calendar' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Appreciations', 'comic-calendar' ); ?></th>
+					<?php foreach ( $reactions as list( $emoji, $label ) ) : ?>
+						<th scope="col"><span aria-hidden="true"><?php echo esc_html( $emoji ); ?></span> <?php echo esc_html( $label ); ?></th>
+					<?php endforeach; ?>
 					<th scope="col"><?php esc_html_e( 'Actions', 'comic-calendar' ); ?></th>
 				</tr></thead>
 				<tbody>
 					<?php foreach ( $list->posts as $comic ) : ?>
+						<?php $counts = cc_appreciation_breakdown( $comic->ID ); ?>
 						<tr>
 							<th scope="row"><a href="<?php echo esc_url( get_edit_post_link( $comic ) ); ?>"><?php echo esc_html( get_the_title( $comic ) ); ?></a></th>
-							<td><?php echo esc_html( number_format_i18n( cc_appreciation_total( $comic->ID ) ) ); ?></td>
+							<?php foreach ( array_keys( $reactions ) as $reaction ) : ?>
+								<td><?php echo esc_html( number_format_i18n( $counts[ $reaction ]->total ?? 0 ) ); ?></td>
+							<?php endforeach; ?>
 							<td><a href="<?php echo esc_url( cc_appreciation_admin_url( array( 'reset_comic' => $comic->ID ) ) ); ?>"><?php esc_html_e( 'Reset…', 'comic-calendar' ); ?></a></td>
 						</tr>
 					<?php endforeach; ?>

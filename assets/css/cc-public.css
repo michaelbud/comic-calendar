@@ -341,9 +341,7 @@ body.cc-lightbox-open { overflow:hidden; }
 .cc-library-month table { width:100%; table-layout:fixed; border-collapse:collapse; text-align:center; font-size:.8em; }
 .cc-library-month td,.cc-library-month th { padding:3px 0; border:1px solid var(--cc-border,#ddd); }
 .cc-library-month td a,.cc-library-month td span { display:block; }
-.cc-library-month .cc-library-published a { background:var(--cc-published-bg,#000); color:var(--cc-published-text,#fff); font-weight:bold; }
 .cc-library-month .cc-library-today { outline:2px solid var(--cc-today-bg,#2d6a0a); outline-offset:-2px; background:var(--cc-today-bg,#2d6a0a); color:var(--cc-today-text,#fff); }
-.cc-library-month .cc-library-today a { text-decoration:underline; background:var(--cc-today-bg,#2d6a0a); color:var(--cc-today-text,#fff); }
 .cc-library-month .cc-missed-date { display:flex; justify-content:center; }
 .cc-library-month .cc-missed-face,.cc-library .cc-calendar-legend .cc-missed-face { width:14px; height:14px; display:block; background:var(--cc-missed,#aaa); mask:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='black' stroke-width='5'/%3E%3Cpath d='M19 22l10 10m0-10L19 32m16-10l10 10m0-10L35 32' fill='none' stroke='black' stroke-width='5'/%3E%3Cellipse cx='32' cy='44' rx='8' ry='5.5' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E"); }
 @media (max-width:800px) { .cc-library-months:not(.cc-library-monthly) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
@@ -391,6 +389,43 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 .cc-library .cc-calendar-period {
     color: var(--cc-month, #c0392b);
+    font-size: clamp(1.375rem, 4cqi, 2rem);
+    line-height: 1.2;
+}
+.cc-library .cc-calendar-navigation {
+    display: grid;
+    justify-items: center;
+    row-gap: .5rem;
+}
+.cc-library .cc-calendar-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .75rem;
+}
+.cc-library .cc-calendar-pagination > :is(a, .disabled) {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    text-decoration: none;
+}
+.cc-library .cc-calendar-navigation .cc-calendar-mode {
+    font-size: .875em;
+    font-weight: 400;
+}
+.cc-library .cc-library-month .cc-library-published a {
+    background: transparent;
+    color: #000;
+    font-weight: 700;
+    text-decoration: none;
+    text-underline-offset: .12em;
+    min-height: 24px;
+}
+.cc-library .cc-library-month .cc-library-today a {
+    background: var(--cc-today-bg, #2d6a0a);
+    color: var(--cc-today-text, #fff);
+    text-decoration: underline;
 }
 .cc-library .cc-library-month .cc-library-selected a[aria-current="page"] {
     background: var(--cc-selected-bg, #2d6a0a);
@@ -399,11 +434,6 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 .cc-library .cc-library-month .cc-library-today {
     box-shadow: inset 0 0 0 2px var(--cc-today-text, #fff);
-}
-.cc-library .cc-library-month .cc-library-published a {
-    text-decoration: underline;
-    text-underline-offset: .12em;
-    min-height: 24px;
 }
 .cc-library .cc-library-month .cc-library-today a[aria-current="date"],
 .cc-library .cc-library-month time[aria-current="date"] {
@@ -452,8 +482,11 @@ body.cc-lightbox-open { overflow:hidden; }
 .cc-library .cc-legend-selected {
     border-bottom: 3px double currentColor;
 }
-.cc-library .cc-legend-published {
-    background: var(--cc-published-bg, #000);
+.cc-library .cc-calendar-legend li > .cc-legend-published {
+    width: auto;
+    height: auto;
+    color: #000;
+    font-weight: 700;
 }
 .cc-library .cc-legend-starred {
     color: var(--cc-star, #000);
@@ -637,6 +670,15 @@ body.cc-lightbox-open { overflow:hidden; }
     flex-wrap: wrap;
     margin-block: .8em;
 }
+.cc-reaction-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .25rem;
+}
+.cc-reaction-buttons[hidden] {
+    display: none;
+}
 .cc-appreciation button {
     color: inherit;
     background: transparent;
@@ -646,6 +688,26 @@ body.cc-lightbox-open { overflow:hidden; }
     min-height: 36px;
     padding: .2em .65em;
     cursor: pointer;
+}
+.cc-reaction-buttons button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: .2rem;
+    border-color: transparent;
+    border-radius: .375rem;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    font-size: 1.375rem;
+    line-height: 1;
+}
+.cc-reaction-buttons button[aria-pressed="true"],
+.cc-reaction-buttons button:hover {
+    border-color: var(--cc-active, #000);
+}
+.cc-reaction-buttons button:focus-visible {
+    outline: 2px solid var(--cc-primary, CanvasText);
+    outline-offset: 2px;
 }
 .cc-appreciation button[hidden] {
     display: none;
@@ -658,7 +720,7 @@ body.cc-lightbox-open { overflow:hidden; }
     display: none;
 }
 .cc-appreciation [data-cc-vote-status],
-.cc-appreciation [data-cc-vote-count] {
+.cc-appreciation .cc-reaction-count {
     font-size: .85em;
 }
 
@@ -677,6 +739,18 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 .cc-library .cc-editorial-content h2 {
     font-size: 1em;
+}
+.cc-library .cc-editorial-content .cc-copyright-notice {
+    font-size: .75rem;
+    line-height: 1.5;
+}
+.cc-library .cc-copyright-notice > :is(h2, p) {
+    margin-block: 0 .3em;
+    font-size: inherit;
+    line-height: inherit;
+}
+.cc-library .cc-copyright-notice > h2 {
+    font-weight: 600;
 }
 .cc-library .cc-editorial-content img {
     max-width: 100%;
@@ -808,6 +882,7 @@ body.cc-lightbox-open { overflow:hidden; }
 
 .cc-library .cc-gallery-disclosure summary {
     inline-size: fit-content;
+    padding-inline-end: .2em;
     list-style: none;
     cursor: pointer;
     font-weight: 600;
@@ -921,6 +996,7 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 
 .cc-library .cc-library-gallery .cc-library-tile {
+    --cc-gallery-title-size: clamp(1.1rem, 2.3cqi, 1.45rem);
     display: flex;
     flex-direction: column;
     padding-block-end: .85rem;
@@ -964,7 +1040,7 @@ body.cc-lightbox-open { overflow:hidden; }
 
 .cc-library .cc-library-gallery .cc-library-tile h3 {
     margin: .85rem 0 0;
-    font-size: clamp(1.1rem, 2.3cqi, 1.45rem);
+    font-size: var(--cc-gallery-title-size);
     line-height: 1.25;
     overflow-wrap: anywhere;
     text-wrap: pretty;
@@ -991,7 +1067,7 @@ body.cc-lightbox-open { overflow:hidden; }
 
 .cc-library .cc-gallery-meta :is(time, .cc-library-star) {
     margin: 0;
-    font-size: .8125em;
+    font-size: calc(var(--cc-gallery-title-size) * .8);
 }
 
 .cc-library .cc-gallery-meta .cc-lightbox-trigger {

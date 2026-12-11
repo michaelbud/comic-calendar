@@ -84,7 +84,7 @@ function cc_appearance_sanitize( $input ) {
 		'today'          => array( $out['today_bg'], $out['today_text'], __( 'Today', 'comic-calendar' ) ),
 		'selected'       => array( $out['selected_bg'], $out['selected_text'], __( 'Selected date', 'comic-calendar' ) ),
 		'month_selected' => array( $out['month_selected_bg'], $out['selected_text'], __( 'Classic monthly selection', 'comic-calendar' ) ),
-		'published'      => array( $out['published_bg'], $out['published_text'], __( 'Published date', 'comic-calendar' ) ),
+		'published'      => array( $out['published_bg'], $out['published_text'], __( 'Filled buttons', 'comic-calendar' ) ),
 		'month'          => array( $out['background'] ?: '#FFFFFF', $out['month'], __( 'Month title', 'comic-calendar' ) ),
 		'secondary'      => array( $out['background'] ?: '#FFFFFF', $out['secondary'], __( 'Secondary text', 'comic-calendar' ) ),
 		'primary'        => array( $out['background'] ?: '#FFFFFF', $out['primary'] ?: '#000000', __( 'Primary text', 'comic-calendar' ) ),
