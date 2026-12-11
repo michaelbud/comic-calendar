@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<ruleset name="Comic Calendar">
+    <description>WordPress Core and Extra standards for runtime PHP and WP-CLI fixtures.</description>
+    <file>comic-calendar.php</file>
+    <file>uninstall.php</file>
+    <file>admin</file>
+    <file>includes</file>
+    <file>tests/fixtures.php</file>
+    <file>tests/scale.php</file>
+    <arg name="extensions" value="php"/>
+    <arg value="ps"/>
+    <config name="minimum_supported_wp_version" value="5.8"/>
+    <rule ref="WordPress-Extra">
+        <!-- Keep clear fallbacks and standard bounded WordPress taxonomy and meta queries. -->
+        <exclude name="Universal.Operators.DisallowShortTernary"/>
+        <exclude name="WordPress.DB.SlowDBQuery"/>
+    </rule>
+    <rule ref="WordPress.Security.EscapeOutput">
+        <properties>
+            <property name="customEscapingFunctions" type="array">
+                <!-- These internal renderers escape their text, attributes and URLs before returning HTML. -->
+                <element value="cc_appreciation_control"/>
+                <element value="cc_calendar_day"/>
+                <element value="cc_calendar_legend"/>
+                <element value="cc_calendar_month_grid"/>
+                <element value="cc_calendar_pager_link"/>
+                <element value="cc_collection_intro"/>
+                <element value="cc_collections_index"/>
+                <element value="cc_legacy_calendar"/>
+                <element value="cc_library_image"/>
+                <element value="cc_library_image_link"/>
+                <element value="cc_library_star"/>
+                <element value="cc_library_tile"/>
+                <element value="cc_library_time"/>
+                <element value="cc_sharing_controls"/>
+            </property>
+        </properties>
+    </rule>
+</ruleset>

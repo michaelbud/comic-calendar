@@ -1,0 +1,104 @@
+name: Comic Calendar checks
+
+on:
+  push:
+    branches:
+      - feature/comic-calendar-3.0
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  wordpress:
+    name: WordPress ${{ matrix.wordpress }} · PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wordpress: '5.8'
+            php: '7.4'
+          - wordpress: latest
+            php: '8.4'
+    services:
+      database:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: comic-calendar-ci-root
+          MARIADB_DATABASE: comic_calendar
+          MARIADB_USER: comic_calendar
+          MARIADB_PASSWORD: comic-calendar-ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, curl, dom, gd, iconv, mbstring, mysqli, zip
+          tools: composer:v2, wp-cli
+          coverage: none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: PHP and JavaScript syntax
+        run: |
+          find admin includes tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l comic-calendar.php
+          php -l uninstall.php
+          find admin assets/js -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: WordPress Coding Standards
+        if: matrix.php == '8.4'
+        run: |
+          composer install --no-interaction --no-progress
+          composer lint
+      - name: Install disposable WordPress
+        env:
+          CC_WP_VERSION: ${{ matrix.wordpress }}
+        run: bash tests/setup.sh
+      - name: Test 2.5.2 and in-place upgrade
+        run: |
+          python tests/integration.py --legacy --save "$RUNNER_TEMP/cc-legacy.json"
+          ln -sfn "$GITHUB_WORKSPACE" "$CC_WORDPRESS/wp-content/plugins/comic-calendar"
+          python tests/integration.py --legacy --compare "$RUNNER_TEMP/cc-legacy.json"
+          CC_SEED_TEST_FIXTURES=1 wp --path="$CC_WORDPRESS" eval-file tests/fixtures.php
+          wp --path="$CC_WORDPRESS" rewrite flush
+      - name: WordPress integration tests
+        run: python tests/integration.py
+      - name: Chromium functional and responsive tests
+        if: matrix.php == '8.4'
+        run: |
+          pip install 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          curl --fail --silent --show-error --location https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.3/axe.min.js -o "$RUNNER_TEMP/cc-axe.js"
+          CC_AXE_JS="$RUNNER_TEMP/cc-axe.js" python tests/browser.py
+      - name: Verify deactivate, reactivate and rollback
+        run: |
+          wp --path="$CC_WORDPRESS" plugin deactivate comic-calendar
+          wp --path="$CC_WORDPRESS" plugin activate comic-calendar
+          wp --path="$CC_WORDPRESS" option update cc_library_options '{"enabled":0}' --format=json
+          python tests/integration.py --legacy --compare "$RUNNER_TEMP/cc-legacy.json"
+          ln -sfn "$CC_LEGACY" "$CC_WORDPRESS/wp-content/plugins/comic-calendar"
+          wp --path="$CC_WORDPRESS" rewrite flush
+          python tests/integration.py --legacy --compare "$RUNNER_TEMP/cc-legacy.json"
+  package:
+    name: Installable ZIP
+    needs: wordpress
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package checked source
+        run: bash scripts/package.sh "$RUNNER_TEMP/comic-calendar.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comic-calendar-installable
+          path: ${{ runner.temp }}/comic-calendar.zip
