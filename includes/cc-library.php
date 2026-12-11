@@ -131,10 +131,14 @@ function cc_library_tile( $id, $args = array() ) {
     return $html . cc_library_star( $id ) . '</article>';
 }
 
-function cc_library_image_link( $id, $content ) {
+function cc_library_image_link( $id, $content, $chronological = false ) {
+    $data = cc_lightbox_data( $id, $chronological );
+    if ( ! $data ) {
+        return $content;
+    }
     wp_enqueue_script( 'cc-lightbox' );
-    $source = get_the_post_thumbnail_url( $id, 'full' );
-    return '<a class="cc-lightbox-trigger" data-cc-lightbox href="' . esc_url( $source ) . '" aria-label="'
+    return '<a class="cc-lightbox-trigger" data-cc-lightbox="' . esc_attr( wp_json_encode( $data ) ) . '" href="'
+        . esc_url( $data['image'] ) . '" aria-label="'
         . esc_attr( sprintf( __( 'Enlarge comic: %s', 'comic-calendar' ), get_the_title( $id ) ) ) . '">' . $content . '</a>';
 }
 
@@ -185,7 +189,7 @@ function cc_library_latest( $id = 0 ) {
         </div>
         <?php if ( $image || $caption ) : ?>
             <figure>
-                <?php echo $image && $options['lightbox'] ? cc_library_image_link( $id, $image ) : $image; ?>
+                <?php echo $image && $options['lightbox'] ? cc_library_image_link( $id, $image, true ) : $image; ?>
                 <?php if ( $caption && ( 'show' === $visibility || ( 'hide' !== $visibility && $options['caption'] ) ) ) : ?>
                     <figcaption><?php echo esc_html( $caption ); ?></figcaption>
                 <?php endif; ?>
@@ -196,6 +200,8 @@ function cc_library_latest( $id = 0 ) {
                 echo cc_calendar_pager_link( $url, $options[ 'nav_' . $key ], $options[ 'nav_' . $key ], 'random' === $key ? 'cc-random-link' : '' );
             } ?>
         </nav>
+        <?php echo cc_appreciation_control( $id ); ?>
+        <?php echo cc_sharing_controls( $id ); ?>
         <?php if ( $transcript ) : ?>
             <details class="cc-comic-transcript">
                 <summary><?php esc_html_e( 'Comic transcript', 'comic-calendar' ); ?></summary>
@@ -212,7 +218,7 @@ function cc_library_latest( $id = 0 ) {
 
 function cc_library_active_view() {
     $options = cc_library_options();
-    if ( cc_library_explicit_id() ) {
+    if ( cc_library_explicit_id() || ( ! cc_library_param( 'cc_view' ) && cc_calendar_month( cc_library_param( 'cc_month' ) ) ) ) {
         return 'latest';
     }
 
@@ -263,11 +269,12 @@ function cc_library_render() {
     $html .= '</nav>';
 
     if ( 'gallery' === $view ) {
-        $html .= cc_library_gallery( array(), 1 === $renders ? '' : 'library-' . $renders, $base );
+        $scope = 1 === $renders ? '' : cc_gallery_shortcode_scope( array( 'instance' => 'library-' . $renders ) );
+        $html .= cc_library_gallery( array(), $scope, $base );
     } elseif ( 'calendar' === $view ) {
         $html .= cc_library_calendar( $base );
     } else {
-        $html .= cc_library_latest( $id );
+        $html .= cc_library_latest( $id ?: cc_resolve_current_comic_id() );
     }
 
     return $html . '</div>';

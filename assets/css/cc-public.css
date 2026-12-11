@@ -417,7 +417,8 @@ body.cc-lightbox-open { overflow:hidden; }
     display: inline;
     margin-inline-start: .15em;
     color: var(--cc-star, #000);
-    text-shadow: 0 0 2px #fff, 0 0 1px #fff;
+    -webkit-text-stroke: 2px var(--cc-published-text, #fff);
+    paint-order: stroke fill;
 }
 .cc-library .cc-library-month .cc-unpublished-date {
     color: var(--cc-secondary, #666);
@@ -534,4 +535,152 @@ body.cc-lightbox-open { overflow:hidden; }
     border-top: 1px solid var(--cc-border, #ddd);
     padding-top: .75rem;
     font-size: 1.25em;
+}
+
+.cc-sharing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: var(--cc-alignment, center);
+    gap: .25em .9em;
+    font-size: .9em;
+    margin-block: .75em;
+}
+.cc-sharing a,
+.cc-sharing button {
+    color: inherit;
+    text-decoration: underline;
+    background: transparent;
+    border: 0;
+    padding: .3em .15em;
+    border-radius: 0;
+    font: inherit;
+    cursor: pointer;
+}
+.cc-sharing button[hidden] {
+    display: none;
+}
+.cc-sharing input {
+    max-width: 100%;
+    font: inherit;
+    color: inherit;
+    background: var(--cc-background, #fff);
+}
+.cc-sharing .cc-share-feedback:empty {
+    display: none;
+}
+.cc-sharing .cc-share-feedback {
+    font-size: .9em;
+}
+
+.cc-lightbox-overlay {
+    background: #121212;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    padding: .4rem .75rem;
+    overflow-y: auto;
+    text-align: center;
+}
+.cc-lightbox-overlay .cc-lightbox-frame {
+    width: min(100%, 1380px);
+    min-width: 0;
+}
+.cc-lightbox-overlay .cc-lightbox-toolbar {
+    display: flex;
+    justify-content: flex-end;
+}
+.cc-lightbox-overlay img.cc-lightbox-artwork {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    max-height: 68vh;
+    max-height: 68dvh;
+    cursor: default;
+    object-fit: contain;
+    box-shadow: none;
+    touch-action: pan-y pinch-zoom;
+}
+.cc-lightbox-overlay .cc-lightbox-footer {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    justify-items: center;
+    align-items: start;
+    gap: .25rem;
+    margin-top: .5rem;
+}
+.cc-lightbox-overlay :is(.cc-lightbox-close, .cc-lightbox-step) {
+    position: static;
+    background: transparent;
+    color: #fff;
+    border: 1px solid #aaa;
+    border-radius: 0;
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font: 1.25rem/1 system-ui, sans-serif;
+    cursor: pointer;
+}
+.cc-lightbox-overlay button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+.cc-lightbox-overlay :is(a, button, input):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+.cc-lightbox-overlay .cc-lightbox-metadata {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .25em .8em;
+}
+.cc-lightbox-overlay :is(.cc-lightbox-date, .cc-lightbox-star, .cc-lightbox-permalink) {
+    font-size: .85em;
+}
+.cc-lightbox-overlay .cc-lightbox-permalink,
+.cc-lightbox-overlay .cc-sharing a {
+    color: #fff;
+}
+.cc-lightbox-overlay .cc-sharing {
+    justify-content: center;
+    margin-block: .2rem 0;
+}
+.cc-lightbox-overlay .cc-sharing input {
+    background: #121212;
+}
+
+.cc-appreciation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .3em .75em;
+    flex-wrap: wrap;
+    margin-block: .8em;
+}
+.cc-appreciation button {
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--cc-active, #000);
+    border-radius: 0;
+    font: inherit;
+    min-height: 36px;
+    padding: .2em .65em;
+    cursor: pointer;
+}
+.cc-appreciation button[hidden] {
+    display: none;
+}
+.cc-appreciation button[aria-pressed="true"] {
+    background: var(--cc-published-bg, #000);
+    color: var(--cc-published-text, #fff);
+}
+.cc-appreciation [data-cc-vote-status]:empty {
+    display: none;
+}
+.cc-appreciation [data-cc-vote-status],
+.cc-appreciation [data-cc-vote-count] {
+    font-size: .85em;
 }

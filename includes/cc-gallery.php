@@ -341,7 +341,12 @@ function cc_gallery_shortcode_scope( $atts ) {
     $requested = substr( sanitize_key( $atts['instance'] ?? '' ), 0, 24 );
     $scope     = $requested ?: 'gallery-' . $counter;
     if ( isset( $used[ $scope ] ) ) {
-        $scope .= '-' . $counter;
+        $base   = $scope;
+        $suffix = $counter;
+        do {
+            $scope = $base . '-' . $suffix;
+            ++$suffix;
+        } while ( isset( $used[ $scope ] ) );
     }
     $used[ $scope ] = true;
     return $scope;

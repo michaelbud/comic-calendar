@@ -118,7 +118,7 @@ function cc_resolve_current_comic_id() {
     return $latest ? (int) $latest[0] : null;
 }
 
-function cc_library_neighbor( $id, $previous ) {
+function cc_library_neighbor( $id, $previous, $with_artwork = false ) {
     global $wpdb;
 
     $post = get_post( $id );
@@ -126,14 +126,18 @@ function cc_library_neighbor( $id, $previous ) {
         return 0;
     }
 
+    $artwork = $with_artwork ? " AND EXISTS (SELECT 1 FROM {$wpdb->postmeta} artwork
+        INNER JOIN {$wpdb->posts} attachment ON attachment.ID = artwork.meta_value AND attachment.post_type = 'attachment'
+        WHERE artwork.post_id = {$wpdb->posts}.ID AND artwork.meta_key = '_thumbnail_id'
+        AND attachment.post_status <> 'trash' AND attachment.post_mime_type LIKE 'image/%%')" : '';
     if ( $previous ) {
         $sql = "SELECT ID FROM {$wpdb->posts}
-            WHERE post_type = 'cc_comic' AND post_status = 'publish' AND post_password = ''
+            WHERE post_type = 'cc_comic' AND post_status = 'publish' AND post_password = '' $artwork
             AND (post_date < %s OR (post_date = %s AND ID < %d))
             ORDER BY post_date DESC, ID DESC LIMIT 1";
     } else {
         $sql = "SELECT ID FROM {$wpdb->posts}
-            WHERE post_type = 'cc_comic' AND post_status = 'publish' AND post_password = ''
+            WHERE post_type = 'cc_comic' AND post_status = 'publish' AND post_password = '' $artwork
             AND (post_date > %s OR (post_date = %s AND ID > %d))
             ORDER BY post_date ASC, ID ASC LIMIT 1";
     }
@@ -204,3 +208,23 @@ function cc_library_random_url( $exclude ) {
     $ids = cc_library_random_ids( 1, $exclude );
     return $ids ? cc_get_comic_pretty_url( $ids[0] ) : '';
 }
+
+/** Query caches also depend on fields that editors can change without saving the post. */
+function cc_invalidate_comic_metadata( $meta_id, $object_id, $key ) {
+    if ( in_array( $key, array( 'cc_featured', 'cc_caption', 'cc_transcript', '_thumbnail_id' ), true ) && 'cc_comic' === get_post_type( $object_id ) ) {
+        wp_cache_set( 'last_changed', microtime(), 'posts' );
+    }
+}
+add_action( 'added_post_meta', 'cc_invalidate_comic_metadata', 10, 3 );
+add_action( 'updated_post_meta', 'cc_invalidate_comic_metadata', 10, 3 );
+add_action( 'deleted_post_meta', 'cc_invalidate_comic_metadata', 10, 3 );
+
+function cc_invalidate_collection_visibility( $meta_id, $term_id, $key ) {
+    if ( 'cc_collection_visibility' === $key ) {
+        wp_cache_set_terms_last_changed();
+        wp_cache_set( 'last_changed', microtime(), 'posts' );
+    }
+}
+add_action( 'added_term_meta', 'cc_invalidate_collection_visibility', 10, 3 );
+add_action( 'updated_term_meta', 'cc_invalidate_collection_visibility', 10, 3 );
+add_action( 'deleted_term_meta', 'cc_invalidate_collection_visibility', 10, 3 );

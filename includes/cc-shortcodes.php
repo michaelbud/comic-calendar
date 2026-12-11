@@ -32,13 +32,17 @@ function cc_shortcode_handler( $atts ) {
                 <?php
                 $artwork = cc_library_image( $id, 'full', true );
                 if ( $is_detail && cc_library_options()['lightbox'] ) {
-                    echo cc_library_image_link( $id, $artwork );
+                    echo cc_library_image_link( $id, $artwork, true );
                 } else {
                     echo '<a href="' . esc_url( $link ) . '">' . $artwork . '</a>';
                 }
                 ?>
             </div>
         <?php endif; ?>
+        <?php if ( $is_detail ) {
+            echo cc_appreciation_control( $id );
+            echo cc_sharing_controls( $id );
+        } ?>
     </div>
     <?php
     echo cc_legacy_calendar( $id, 'year' === $view );

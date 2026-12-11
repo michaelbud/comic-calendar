@@ -26,6 +26,8 @@ require_once CC_PLUGIN_PATH . 'includes/cc-calendar.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-gallery.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-collections.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-discovery.php';
+require_once CC_PLUGIN_PATH . 'includes/cc-sharing.php';
+require_once CC_PLUGIN_PATH . 'includes/cc-appreciation.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-shortcodes.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-seo.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-widget-random.php';
@@ -37,6 +39,7 @@ if ( is_admin() ) {
     require_once CC_PLUGIN_PATH . 'admin/cc-library.php';
     require_once CC_PLUGIN_PATH . 'admin/cc-featured.php';
     require_once CC_PLUGIN_PATH . 'admin/cc-collections.php';
+    require_once CC_PLUGIN_PATH . 'admin/cc-appreciation.php';
 }
 
 // Activation: Register CPT/Rewrites and Flush
@@ -46,7 +49,8 @@ register_activation_hook( CC_PLUGIN_FILE, function() {
     flush_rewrite_rules();
 });
 
-// Deactivation: Flush
+// Clear the scheduled cleanup when the plugin is inactive.
 register_deactivation_hook( CC_PLUGIN_FILE, function() {
-    flush_rewrite_rules();
+    wp_clear_scheduled_hook( 'cc_appreciation_cleanup' );
+    delete_option( 'rewrite_rules' );
 });

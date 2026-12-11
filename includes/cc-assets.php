@@ -14,9 +14,24 @@ function cc_register_assets() {
 
     $lightbox = 'assets/js/cc-lightbox.js';
     wp_register_script( 'cc-lightbox', CC_PLUGIN_URL . $lightbox, array(), filemtime( CC_PLUGIN_PATH . $lightbox ), true );
+    wp_localize_script( 'cc-lightbox', 'ccLightboxText', array(
+        'dialog'   => __( 'Enlarged comic', 'comic-calendar' ),
+        'close'    => __( 'Close enlarged comic', 'comic-calendar' ),
+        'previous' => __( 'Previous comic', 'comic-calendar' ),
+        'next'     => __( 'Next comic', 'comic-calendar' ),
+        'view'     => __( 'View comic page', 'comic-calendar' ),
+        'error'    => __( 'The next artwork could not be loaded.', 'comic-calendar' ),
+    ) );
 
     $interactions = 'assets/js/cc-interactions.js';
     wp_register_script( 'cc-interactions', CC_PLUGIN_URL . $interactions, array(), filemtime( CC_PLUGIN_PATH . $interactions ), true );
+    wp_localize_script( 'cc-interactions', 'ccInteractionText', array(
+        'copied'       => __( 'Comic link copied.', 'comic-calendar' ),
+        'copyManually' => __( 'Copy the selected comic link.', 'comic-calendar' ),
+        'shareError'   => __( 'The share menu could not be opened.', 'comic-calendar' ),
+        'thanks'       => __( 'Thanks for letting us know you laughed.', 'comic-calendar' ),
+        'voteError'    => __( 'Appreciation could not be saved. Try again.', 'comic-calendar' ),
+    ) );
 }
 add_action( 'init', 'cc_register_assets' );
 
