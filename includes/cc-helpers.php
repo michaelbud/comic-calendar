@@ -21,6 +21,8 @@ function cc_get_comic_pretty_url( $comic_id, $base_url = null ) {
 }
 
 function cc_resolve_current_comic_id() {
+    $explicit = cc_library_explicit_id();
+    if ( $explicit ) return cc_library_public( $explicit ) ? $explicit : null;
     // 1. Check Query Var (The Pretty URL way: /comic/123/)
     $qv_id = get_query_var( 'cc_comic_id' );
     if ( $qv_id ) return intval( $qv_id );
@@ -40,7 +42,7 @@ function cc_resolve_current_comic_id() {
     if ( preg_match( '#/(\d+)/?$#', $current_url, $matches ) ) {
         // Ensure this ID actually belongs to a comic before returning
         $p = get_post( $matches[1] );
-        if ( $p && $p->post_type === 'cc_comic' ) {
+        if ( $p && cc_library_public( $p->ID ) && cc_is_comic_request() ) {
             return intval( $matches[1] );
         }
     }
@@ -59,6 +61,8 @@ function cc_resolve_current_comic_id() {
         if ( $valid_month ) {
             $q = new WP_Query([
                 'post_type' => 'cc_comic',
+                'post_status' => 'publish',
+                'has_password' => false,
                 'posts_per_page' => 1,
                 'orderby' => 'date',
                 'order' => 'ASC', // Crucial: get the first comic of the selected month
@@ -79,6 +83,8 @@ function cc_resolve_current_comic_id() {
     // 5. Default: Latest Comic
     $latest = new WP_Query([
         'post_type' => 'cc_comic',
+                'post_status' => 'publish',
+                'has_password' => false,
         'posts_per_page' => 1,
         'orderby' => 'date',
         'order' => 'DESC'
@@ -90,3 +96,5 @@ function cc_resolve_current_comic_id() {
 
 // Bust cache on save
 add_action( 'save_post_cc_comic', function() { delete_transient( 'cc_all_ids' ); });
+add_action( 'transition_post_status', function( $new, $old, $post ) { if ( 'cc_comic' === $post->post_type ) delete_transient( 'cc_all_ids' ); }, 10, 3 );
+add_action( 'before_delete_post', function( $id ) { if ( 'cc_comic' === get_post_type( $id ) ) delete_transient( 'cc_all_ids' ); } );

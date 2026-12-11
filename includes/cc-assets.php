@@ -2,7 +2,10 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 add_action( 'wp_enqueue_scripts', function() {
-    if ( is_page( cc_get_page_id() ) ) {
+    $post = get_queried_object();
+    $has_shortcode = false;
+    if ( $post instanceof WP_Post ) foreach ( array( 'comic_calendar', 'comic_gallery', 'comic_latest', 'comic_editors_picks' ) as $tag ) if ( has_shortcode( $post->post_content, $tag ) ) $has_shortcode = true;
+    if ( is_page( cc_get_page_id() ) || $has_shortcode || is_active_widget( false, false, 'cc_random_comic_widget', true ) ) {
         $css_path = CC_PLUGIN_PATH . 'assets/css/cc-public.css';
         $version  = file_exists( $css_path ) ? filemtime( $css_path ) : '2.0';
 

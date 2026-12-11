@@ -31,7 +31,7 @@ add_action( 'init', 'cc_register_rewrites' );
  */
 add_action( 'template_redirect', function() {
     // Only act on singular cc_comic posts (the standalone template WP would render)
-    if ( ! is_singular( 'cc_comic' ) ) return;
+    if ( ! is_singular( 'cc_comic' ) || ! cc_library_public( get_the_ID() ) ) return;
 
     $page_id = (int) get_option( 'cc_comic_page_id' );
     if ( ! $page_id ) return;
@@ -41,7 +41,7 @@ add_action( 'template_redirect', function() {
     $target    = trailingslashit( trailingslashit( $base_url ) . $comic_id );
 
     // 301 redirect to the calendar page with this comic loaded
-    wp_redirect( $target, 301 );
+    wp_safe_redirect( $target, 301 );
     exit;
 } );
 
@@ -115,3 +115,9 @@ add_filter( 'query_vars', function( $vars ) {
     $vars[] = 'cc_comic_id';
     return $vars;
 } );
+
+add_action( 'template_redirect', function() {
+    if ( ! is_page( cc_get_page_id() ) && ! get_query_var( 'cc_comic_id' ) ) return;
+    $id = cc_library_explicit_id();
+    if ( $id && ! cc_library_public( $id ) ) { global $wp_query; $wp_query->set_404(); status_header( 404 ); nocache_headers(); }
+}, -1 );

@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * during template_redirect AND wp_head.
  */
 function cc_is_comic_request() {
+    if ( is_404() ) return false;
+    if ( is_page( cc_get_page_id() ) && ! cc_library_explicit_id() && ( cc_library_options()['enabled'] || in_array( cc_library_param( 'cc_view' ), array( 'gallery', 'calendar' ), true ) ) && 'latest' !== cc_library_active_view() ) return false;
     // Already resolved by WP rewrite
     if ( get_query_var( 'cc_comic_id' ) ) return true;
 

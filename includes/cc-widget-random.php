@@ -44,6 +44,8 @@ class CC_Random_Comic_Widget extends WP_Widget {
         // Fetch comics based on selection
         $query_args = array(
             'post_type'      => 'cc_comic',
+            'post_status'    => 'publish',
+            'has_password'   => false,
             'posts_per_page' => $comic_count,
             'fields'         => 'ids',
             'no_found_rows'  => true,
@@ -84,7 +86,7 @@ class CC_Random_Comic_Widget extends WP_Widget {
                     $base_url = cc_get_page_url();
 
                     // Create the link using the reliable query parameter method (as we established)
-                    $link = add_query_arg( 'cc_comic_id', $comic_id, $base_url );
+                    $link = cc_get_comic_pretty_url( $comic_id, $base_url );
                     ?>
                     <div class="cc-random-comic-item">
                         <a href="<?php echo esc_url( $link ); ?>" title="<?php echo esc_attr( $comic_title ); ?>">

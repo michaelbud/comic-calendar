@@ -8,6 +8,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  *   view="year"            — compact iCal-style year overview
  */
 function cc_shortcode_handler( $atts ) {
+    $explicit_view = isset( $atts['view'] );
+    if ( ( $explicit_view && 'library' === $atts['view'] ) || ( ! $explicit_view && cc_library_options()['enabled'] ) ) return cc_library_render();
     $atts = shortcode_atts( [ 'view' => 'month' ], $atts, 'comic_calendar' );
     $view = sanitize_key( $atts['view'] );
 
@@ -18,8 +20,10 @@ function cc_shortcode_handler( $atts ) {
     if ( false === $all_ids ) {
         $q = new WP_Query([
             'post_type'      => 'cc_comic',
+            'post_status'    => 'publish',
+            'has_password'   => false,
             'posts_per_page' => -1,
-            'orderby'        => 'date',
+            'orderby'        => array( 'date' => 'DESC', 'ID' => 'DESC' ),
             'order'          => 'DESC',
             'fields'         => 'ids',
         ]);
@@ -27,6 +31,8 @@ function cc_shortcode_handler( $atts ) {
         set_transient( 'cc_all_ids', $all_ids, 12 * HOUR_IN_SECONDS );
     }
 
+    $all_ids = array_values( array_filter( $all_ids, 'cc_library_public' ) );
+    if ( ! $all_ids || ! cc_library_public( $current_id ) ) return '<p>No comics found.</p>';
     $title      = get_the_title( $current_id );
     $img        = get_the_post_thumbnail_url( $current_id, 'full' );
     $base_url   = cc_get_page_url();

@@ -21,6 +21,7 @@ require_once CC_PLUGIN_PATH . 'includes/cc-cpt.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-rewrites.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-appearance.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-assets.php';
+require_once CC_PLUGIN_PATH . 'includes/cc-library.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-shortcodes.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-seo.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-widget-random.php';
@@ -29,6 +30,7 @@ require_once CC_PLUGIN_PATH . 'includes/cc-widget-random.php';
 if ( is_admin() ) {
     require_once CC_PLUGIN_PATH . 'admin/cc-settings.php';
     require_once CC_PLUGIN_PATH . 'admin/cc-appearance.php';
+    require_once CC_PLUGIN_PATH . 'admin/cc-library.php';
     require_once CC_PLUGIN_PATH . 'admin/cc-featured.php';
 }
 
