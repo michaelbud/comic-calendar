@@ -108,6 +108,8 @@ def gallery_and_reader(page, ids):
     page.set_viewport_size({"width": 1180, "height": 900})
     for route in (LIBRARY, GALLERY, CALENDAR):
         browser_open(page, route)
+        if route == GALLERY:
+            page.get_by_text("Filters & sort", exact=True).press("Enter")
         axe_check(page)
 
 
@@ -128,11 +130,31 @@ def touch_and_no_script(browser, device):
     page = static.new_page()
     browser_open(page, LIBRARY)
     page.get_by_role("navigation", name="Comic library").get_by_role("link", name="Gallery").press("Enter")
-    search = page.get_by_role("searchbox")
+    gallery = page.locator(".cc-library-gallery")
+    search = gallery.get_by_role("searchbox")
+    filters = gallery.get_by_text("Filters & sort", exact=True)
+    year = gallery.get_by_label("Year", exact=True)
+    expect(year).to_be_hidden()
     search.fill("magnolia")
     search.press("Enter")
-    expect(page.locator(".cc-library-gallery .cc-library-tile h3")).to_have_text("The Leap Day Ledger")
-    assert ".png" in page.locator("[data-cc-lightbox]").first.get_attribute("href")
+    expect(gallery.locator(".cc-library-tile h3")).to_have_text("The Leap Day Ledger")
+    assert ".png" in gallery.locator("[data-cc-lightbox]").first.get_attribute("href")
+
+    filters.press("Enter")
+    expect(year).to_be_visible()
+    year.fill("2024")
+    gallery.get_by_label("Sort by", exact=True).select_option("oldest")
+    gallery.get_by_role("button", name="Apply filters").press("Enter")
+    expect(gallery.locator(".cc-library-tile h3")).to_have_text("The Leap Day Ledger")
+    assert "cc_search=magnolia" in page.url and "cc_filter_year=2024" in page.url and "cc_sort=oldest" in page.url
+    gallery.get_by_role("link", name="Clear filters").press("Enter")
+
+    collections = gallery.get_by_text("Collections", exact=True)
+    filters.press("Enter")
+    collections.press("Enter")
+    expect(year).to_be_hidden()
+    gallery.get_by_role("link", name="Published Collection").press("Enter")
+    expect(gallery.get_by_role("heading", name="Published Collection")).to_be_visible()
     page.get_by_role("navigation", name="Comic library").get_by_role("link", name="Calendar").press("Enter")
     expect(page.locator(".cc-library-month").first).to_be_visible()
     static.close()

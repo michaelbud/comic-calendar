@@ -174,27 +174,38 @@ function cc_library_time( $id ) {
 }
 
 function cc_library_tile( $id, $args = array() ) {
-	$args = wp_parse_args(
+	$args    = wp_parse_args(
 		$args,
 		array(
 			'date'      => cc_library_options()['dates'],
 			'image'     => true,
 			'enlarge'   => false,
 			'link_args' => array(),
+			'gallery'   => false,
 		)
 	);
-	$url  = cc_get_comic_pretty_url( $id );
-	$link = $args['link_args'] ? add_query_arg( $args['link_args'], $url ) : $url;
-	$img  = $args['image'] ? cc_library_image( $id, 'medium_large' ) : '';
-	$html = '<article class="cc-library-tile"><a class="cc-library-tile-link" href="' . esc_url( $link ) . '">' . $img
-		. '<h3>' . esc_html( get_the_title( $id ) ) . '</h3></a>';
-	if ( $args['date'] ) {
-		$html .= cc_library_time( $id );
-	}
+	$url     = cc_get_comic_pretty_url( $id );
+	$link    = $args['link_args'] ? add_query_arg( $args['link_args'], $url ) : $url;
+	$img     = $args['image'] ? cc_library_image( $id, 'medium_large' ) : '';
+	$title   = '<h3>' . esc_html( get_the_title( $id ) ) . '</h3>';
+	$date    = $args['date'] ? cc_library_time( $id ) : '';
+	$star    = cc_library_star( $id );
+	$enlarge = '';
+
 	if ( $args['enlarge'] && $img ) {
-		$html .= cc_library_image_link( $id, esc_html__( 'Enlarge', 'comic-calendar' ) );
+		$label   = $args['gallery'] ? '<span class="cc-gallery-enlarge-icon" aria-hidden="true"></span>' : esc_html__( 'Enlarge', 'comic-calendar' );
+		$enlarge = cc_library_image_link( $id, $label );
 	}
-	return $html . cc_library_star( $id ) . '</article>';
+
+	if ( $args['gallery'] ) {
+		$visual = $img ?: '<span>' . esc_html__( 'Artwork unavailable', 'comic-calendar' ) . '</span>';
+		$art    = '<span class="cc-gallery-artwork' . ( $img ? '' : ' cc-gallery-artwork-missing' ) . '">' . $visual . '</span>';
+		$credit = $date || $star ? '<div class="cc-gallery-credit">' . $date . $star . '</div>' : '';
+		$meta   = $credit || $enlarge ? '<div class="cc-gallery-meta">' . $credit . $enlarge . '</div>' : '';
+		return '<article class="cc-library-tile"><a class="cc-library-tile-link" href="' . esc_url( $link ) . '">' . $art . $title . '</a>' . $meta . '</article>';
+	}
+
+	return '<article class="cc-library-tile"><a class="cc-library-tile-link" href="' . esc_url( $link ) . '">' . $img . $title . '</a>' . $date . $enlarge . $star . '</article>';
 }
 
 function cc_library_image_link( $id, $content, $chronological = false ) {

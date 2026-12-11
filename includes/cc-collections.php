@@ -73,7 +73,7 @@ function cc_collection_intro( WP_Term $term ) {
 	return $html ? '<div class="cc-collection-intro">' . $html . '</div>' : '';
 }
 
-function cc_collections_index( $base = '' ) {
+function cc_collections_index( $base, $group ) {
 	$options = cc_library_options();
 	if ( ! $options['collections'] && ! $options['picks'] ) {
 		return '';
@@ -101,9 +101,9 @@ function cc_collections_index( $base = '' ) {
 
 	ob_start();
 	?>
-	<section class="cc-collection-index">
-		<h3><?php esc_html_e( 'Collections', 'comic-calendar' ); ?></h3>
-		<ul>
+	<details class="cc-gallery-disclosure cc-gallery-collections" name="<?php echo esc_attr( $group ); ?>">
+		<summary><?php esc_html_e( 'Collections', 'comic-calendar' ); ?></summary>
+		<ul class="cc-gallery-disclosure-panel">
 			<?php if ( $picks ) : ?>
 				<li><a href="<?php echo esc_url( cc_library_url( 'gallery', array( 'cc_picks' => '1' ), $base ) ); ?>"><?php echo esc_html( $options['picks_label'] ); ?></a></li>
 			<?php endif; ?>
@@ -111,7 +111,7 @@ function cc_collections_index( $base = '' ) {
 				<li><a href="<?php echo esc_url( cc_library_url( 'gallery', array( 'cc_collection' => $term->slug ), $base ) ); ?>"><?php echo esc_html( $term->name ); ?></a></li>
 			<?php endforeach; ?>
 		</ul>
-	</section>
+	</details>
 	<?php
 	return ob_get_clean();
 }

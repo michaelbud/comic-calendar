@@ -12,6 +12,7 @@
 ### Discovery and engagement
 
 - Added paginated Gallery search through titles, contents, excerpts, captions, transcripts and public terms. Readers can combine filters and sorting and return to their prior Gallery results.
+- Grouped Gallery filters, sorting and collections into expandable controls and aligned artwork and titles across the responsive grid.
 - Added Comic Categories, Comic Tags, curated collections, dynamic Editor’s Picks, related comics and a timezone-aware From the Archives rotation.
 - Extended the existing widget and added reusable shortcodes for discovery and book promotion.
 - Added canonical sharing links and an enhanced artwork lightbox with keyboard navigation, touch gestures and focus restoration.
