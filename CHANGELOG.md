@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.2
+
+- Simplified CSV imports to one approval after the preview, including the creation of new terms.
+- Displayed individual reaction counts and added a copy-link icon below each comic.
+- Limited Gallery and reading-view artwork to the viewport height while preserving its proportions.
+- Used a single star for Editor’s Choice in the Calendar.
+
 ## 3.0.1
 
 - Added Comics → Tools with filtered CSV and artwork export, taxonomy management, previewed metadata imports, reports, and field-level rollback.

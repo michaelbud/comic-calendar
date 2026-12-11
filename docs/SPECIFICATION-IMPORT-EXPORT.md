@@ -1,5 +1,7 @@
 # Comic Calendar 3.0 — Bulk Editorial Management, CSV Import and Export
 
+> The [editorial tools guide](EDITORIAL-TOOLS.md) documents the revised import workflow. One approval covers the preview, including new terms. Edit the CSV and upload it again to revise the preview.
+
 ## Project overview
 
 Extend the existing Comic Calendar WordPress plugin with a comprehensive CSV import and export system for bulk editorial management.

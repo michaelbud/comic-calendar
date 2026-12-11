@@ -19,8 +19,8 @@ def browser_open(page, path):
     return page.goto(BASE + path, wait_until="domcontentloaded")
 
 
-def image_ratios(page):
-    failures = page.locator(".cc-library img").evaluate_all("""images => images
+def image_ratios(page, selector=".cc-library img"):
+    failures = page.locator(selector).evaluate_all("""images => images
         .filter(image => image.complete && image.naturalWidth && image.getBoundingClientRect().height)
         .filter(image => {
             const rect = image.getBoundingClientRect();
@@ -28,6 +28,33 @@ def image_ratios(page):
         })
         .map(image => image.src)""")
     assert not failures, failures
+
+
+def gallery_artwork_fits_viewport(page, ids):
+    page.set_viewport_size({"width": 390, "height": 220})
+    browser_open(page, GALLERY)
+    frame = page.locator(".cc-gallery-artwork").first
+    expect(frame).to_be_visible()
+    assert frame.bounding_box()["height"] <= 220
+    expect(frame.locator("img")).to_have_css("object-fit", "contain")
+
+    page.set_viewport_size({"width": 1280, "height": 650})
+    browser_open(page, detail(ids["latest"]) + "?cc_sort=newest&cc_from_gallery=1")
+    image = page.locator(".cc-library-reading figure img")
+    image.evaluate("""async image => {
+        const artwork = document.createElement('canvas');
+        artwork.width = 1122;
+        artwork.height = 1402;
+        image.removeAttribute('srcset');
+        image.setAttribute('width', artwork.width);
+        image.setAttribute('height', artwork.height);
+        image.src = artwork.toDataURL();
+        await image.decode();
+    }""")
+    for width, height in ((1280, 650), (390, 300)):
+        page.set_viewport_size({"width": width, "height": height})
+        assert image.bounding_box()["height"] <= height
+        image_ratios(page, ".cc-library-reading figure img")
 
 
 def axe_check(page):
@@ -90,30 +117,49 @@ def gallery_and_reader(page, ids):
     page.keyboard.press("ArrowLeft")
     expect(modal.locator(".cc-lightbox-title")).to_have_text("Forecast, with Cloud Cover")
     page.keyboard.press("Escape")
-    page.get_by_role("button", name="Copy Link").click()
-    expect(page.locator("[data-cc-share-feedback]").first).to_have_text("Comic link copied.")
+    actions = page.locator(".cc-comic-actions")
+    copy = actions.get_by_role("button", name="Copy comic link")
+    copy.press("Enter")
+    expect(actions.get_by_role("status").filter(has_text="Link copied to clipboard.")).to_be_visible()
+    assert page.evaluate("navigator.clipboard.readText()") == BASE + detail(ids["latest"])
     reactions = page.get_by_role("group", name="React to this comic")
     expect(reactions.get_by_role("button")).to_have_count(4)
-    expect(page.locator(".cc-library-reading figure + .cc-appreciation + nav")).to_have_count(1)
+    expect(reactions.locator("[data-cc-vote-count]")).to_have_count(4)
+    expect(page.locator(".cc-library-reading figure + .cc-comic-actions + nav")).to_have_count(1)
     vote = reactions.get_by_role("button", name="Made Me Laugh")
+    laughs = vote.locator("[data-cc-vote-count]")
+    eyebrow = reactions.get_by_role("button", name="Raised eyebrow")
+    eyebrows = eyebrow.locator("[data-cc-vote-count]")
+    initial_laughs = int(laughs.inner_text().replace(",", ""))
+    initial_eyebrows = int(eyebrows.inner_text().replace(",", ""))
     vote.press("Enter")
     expect(vote).to_have_attribute("aria-pressed", "true")
+    expect(laughs).to_have_text(f"{initial_laughs + 1:,}")
     page.reload(wait_until="domcontentloaded")
     expect(vote).to_have_attribute("aria-pressed", "true")
-    eyebrow = reactions.get_by_role("button", name="Raised eyebrow")
+    expect(laughs).to_have_text(f"{initial_laughs + 1:,}")
     eyebrow.click()
     expect(eyebrow).to_have_attribute("aria-pressed", "true")
     expect(vote).to_have_attribute("aria-pressed", "false")
+    expect(laughs).to_have_text(f"{initial_laughs:,}")
+    expect(eyebrows).to_have_text(f"{initial_eyebrows + 1:,}")
     eyebrow.click()
     expect(eyebrow).to_have_attribute("aria-pressed", "false")
+    expect(eyebrows).to_have_text(f"{initial_eyebrows:,}")
 
-    browser_open(page, CALENDAR)
+    browser_open(page, CALENDAR + "&cc_selected=" + str(ids["leap_two"]))
     calendar = page.get_by_role("navigation", name="Calendar navigation")
     expect(calendar.get_by_role("link", name="Previous month")).to_have_text("←")
     expect(calendar.get_by_role("link", name="Next month")).to_have_text("→")
+    dates = page.locator(".cc-library-months")
+    starred = dates.get_by_role("link", name="February 29, 2024 — A Balanced Approach — Editor's Choice")
+    expect(starred).to_have_text("★")
+    expect(starred).to_have_attribute("aria-current", "page")
+    expect(dates.get_by_role("link", name="February 29, 2024 — The Leap Day Ledger")).to_have_text("29")
     calendar.get_by_role("link", name="Annual view").click()
     expect(calendar.get_by_role("link", name="Previous year")).to_have_text("←")
     expect(calendar.get_by_role("link", name="Next year")).to_have_text("→")
+    expect(starred).to_have_text("★")
 
     for width in (1280, 800, 500, 375, 320):
         page.set_viewport_size({"width": width, "height": 850})
@@ -270,6 +316,9 @@ def main():
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        gallery_artwork_fits_viewport(page, ids)
+        page.set_viewport_size({"width": 1180, "height": 900})
+        print("PASS tall Gallery artwork fits the viewport")
         gallery_and_reader(page, ids)
         print("PASS keyboard lightbox, copy, voting, viewport and axe checks")
         touch_and_no_script(browser, playwright.devices["Pixel 7"])

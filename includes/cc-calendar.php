@@ -197,10 +197,12 @@ function cc_calendar_day( $day, $comics, $today, $selected_id, $layout, $options
 			$featured = '1' === get_post_meta( $id, 'cc_featured', true );
 			$text     = $label . ' — ' . $title . ( $featured ? ' — ' . $options['star_label'] : '' );
 			$current  = $selected_id === $id ? 'page' : ( $is_today && ! $index ? 'date' : '' );
+			$marker   = $featured && 'library' === $layout
+				? '<span class="cc-calendar-star" aria-hidden="true">★</span>'
+				: esc_html( $index ? '+' . $index : $number );
 			$html    .= '<a href="' . esc_url( cc_get_comic_pretty_url( $id ) ) . '" aria-label="' . esc_attr( $text ) . '"'
 				. ( $current ? ' aria-current="' . esc_attr( $current ) . '"' : '' ) . '>'
-				. esc_html( $index ? '+' . $index : $number )
-				. ( $featured && 'library' === $layout ? '<span class="cc-calendar-star" aria-hidden="true">★</span>' : '' ) . '</a>';
+				. $marker . '</a>';
 		}
 	} elseif ( $missed ) {
 		/* translators: %s: the calendar date. */

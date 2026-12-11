@@ -41,8 +41,8 @@ function cc_shortcode_handler( $atts ) {
 		<?php endif; ?>
 		<?php
 		if ( $is_detail ) {
-			echo cc_appreciation_control( $id );
-			echo cc_sharing_controls( $id );
+			echo cc_comic_actions( $id );
+			echo cc_sharing_controls( $id, false );
 		}
 		?>
 	</div>

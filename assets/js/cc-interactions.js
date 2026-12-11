@@ -40,6 +40,8 @@
         });
     }
 
+    var copyFeedbackTimers = new WeakMap();
+
     function showCopyField(container, status, url) {
         var field = container.querySelector('[data-cc-manual-copy]');
         if (!field) {
@@ -48,7 +50,7 @@
             field.readOnly = true;
             field.setAttribute('aria-label', ccInteractionText.copyManually);
             field.setAttribute('data-cc-manual-copy', '');
-            container.appendChild(field);
+            status.parentElement.appendChild(field);
         }
         field.value = url;
         status.textContent = ccInteractionText.copyManually;
@@ -64,6 +66,7 @@
         var container = button.closest('[data-cc-share-url]');
         var status = container.querySelector('[data-cc-share-feedback]');
         var url = container.dataset.ccShareUrl;
+        window.clearTimeout(copyFeedbackTimers.get(container));
 
         if (button.dataset.ccShareAction === 'native' && navigator.share) {
             navigator.share({ title: container.dataset.ccShareTitle, url: url }).catch(function (error) {
@@ -74,6 +77,16 @@
         } else if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(url).then(function () {
                 status.textContent = ccInteractionText.copied;
+                if (container.classList.contains('cc-copy-link')) {
+                    window.clearTimeout(copyFeedbackTimers.get(container));
+                    var field = container.querySelector('[data-cc-manual-copy]');
+                    if (field) {
+                        field.remove();
+                    }
+                    copyFeedbackTimers.set(container, window.setTimeout(function () {
+                        status.textContent = '';
+                    }, 3000));
+                }
             }).catch(function () {
                 showCopyField(container, status, url);
             });
@@ -103,11 +116,14 @@
     }
 
     function setAppreciation(container, data, message) {
-        var count = container.querySelector('[data-cc-vote-count]');
         var reaction = data.reaction === undefined && data.voted ? 'laugh' : data.reaction;
-        if (count && typeof data.count === 'number') {
-            count.textContent = data.count.toLocaleString(document.documentElement.lang || undefined);
-        }
+        var counts = data.counts || { laugh: data.count };
+        container.querySelectorAll('[data-cc-vote-count]').forEach(function (count) {
+            var total = counts[count.dataset.ccVoteCount || 'laugh'];
+            if (typeof total === 'number') {
+                count.textContent = total.toLocaleString(document.documentElement.lang || undefined);
+            }
+        });
         container.querySelectorAll('[data-cc-appreciate]').forEach(function (button) {
             button.setAttribute('aria-pressed', String((button.dataset.ccAppreciate || 'laugh') === reaction));
         });
@@ -139,6 +155,7 @@
             }
             container.querySelectorAll('[data-cc-appreciate]').forEach(function (button) {
                 button.hidden = false;
+                button.disabled = false;
             });
 
             container.addEventListener('click', function (event) {

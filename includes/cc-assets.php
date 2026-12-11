@@ -33,7 +33,7 @@ function cc_register_assets() {
 		'cc-interactions',
 		'ccInteractionText',
 		array(
-			'copied'       => __( 'Comic link copied.', 'comic-calendar' ),
+			'copied'       => __( 'Link copied to clipboard.', 'comic-calendar' ),
 			'copyManually' => __( 'Copy the selected comic link.', 'comic-calendar' ),
 			'shareError'   => __( 'The share menu could not be opened.', 'comic-calendar' ),
 			'thanks'       => __( 'Reaction saved.', 'comic-calendar' ),

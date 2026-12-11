@@ -197,6 +197,8 @@ def engagement(ids):
     first = json.loads(request(target, client=initial, write=True)[0])
     again = json.loads(request(target, client=initial, write=True)[0])
     assert first == again and first["voted"] and first["count"] == count + 1
+    assert set(first["counts"]) == {"laugh", "eye_roll", "straight", "eyebrow"}
+    assert first["counts"]["laugh"] == first["count"]
 
     clients = [open_reader()[0] for _ in range(6)]
     with ThreadPoolExecutor(max_workers=len(clients)) as pool:
@@ -205,11 +207,16 @@ def engagement(ids):
     assert new["count"] == first["count"] + len(clients)
     request(target, 400, client=initial, write=True, payload={"reaction": "invalid"})
     changed = json.loads(request(target, client=initial, write=True, payload={"reaction": "eye_roll"})[0])
-    assert changed == {"voted": False, "reaction": "eye_roll", "count": new["count"] - 1}
+    assert changed == {
+        "voted": False, "reaction": "eye_roll", "count": new["count"] - 1,
+        "counts": {**new["counts"], "laugh": new["count"] - 1, "eye_roll": new["counts"]["eye_roll"] + 1},
+    }
     cleared = json.loads(request(target, client=initial, write=True, payload={"reaction": None})[0])
-    assert cleared == {**changed, "reaction": None}
+    assert cleared == {**changed, "reaction": None, "counts": {**new["counts"], "laugh": new["count"] - 1}}
     other = API + "/appreciation/" + str(ids["leap_one"])
-    request(other, client=initial, write=True, payload={"reaction": "straight"})
+    before = json.loads(request(other, client=initial)[0])
+    straight = json.loads(request(other, client=initial, write=True, payload={"reaction": "straight"})[0])
+    assert straight["counts"]["straight"] == before["counts"]["straight"] + 1
     request(API + "/appreciation/" + str(ids["password"]), 404, client=initial)
     request(API + "/artwork/" + str(ids["private"]), 404)
     artwork = json.loads(request(API + "/artwork/" + str(ids["latest"]))[0])

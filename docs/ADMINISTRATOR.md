@@ -46,11 +46,11 @@ Publishers who want the specification’s suggested starter categories can enter
 - **Curated collections** require **Enable public curated collections** in Discovery. Create a collection under **Comics → Comic Collections**, enter its description, choose an optional cover and set visibility to Published when ready. The edit screen supplies its Gallery URL. Featured collections appear first in the index. To set a reading order, enter comma-separated comic IDs. Remaining assigned comics use reverse publication order.
 - **From the Archives** defaults to comics at least 90 days old and rotates daily using the site’s timezone. Change the age and cadence in Discovery, or restrict the pool by category slug, public collection slug or featured status.
 - **Related comics** use shared categories, tags and public collections. Set the heading, count, thumbnail display and date display under Comic display.
-- **Sharing** is configured under Comic display. Enable the individual LinkedIn, Facebook, email, Copy Link and device share controls. The lightbox can show the same sharing controls.
+- **Sharing** is configured under Comic display. Enable the individual LinkedIn, Facebook, email, Copy Link and device share controls. The Copy Link icon appears in the row below the comic when sharing or reader reactions are enabled. The lightbox can show the full set of enabled sharing controls.
 
 ## Reader appreciation
 
-Enable **Reader Favorites** under Discovery to show emoji reactions below each comic. Readers can choose, change, or clear one anonymous reaction per comic. Customize the laugh reaction’s accessible label and choose whether to display the laugh count. Laugh reactions, including existing Made Me Laugh votes, drive the Reader Favorites Gallery sort and filter.
+Enable **Reader Favorites** under Discovery to show emoji reactions below each comic. Readers can choose, change, or clear one anonymous reaction per comic. Customize the laugh reaction’s accessible label and enable **Show public reaction counts** to display each total beneath its emoji. Laugh reactions, including existing Made Me Laugh votes, drive the Reader Favorites Gallery sort and filter.
 
 Under **Comics → Reader Appreciation**, administrators can review the count for each reaction and confirm a reset for an individual comic. The All Comics screen can sort by laugh count. Turning off the feature keeps the recorded reactions. [Storage, rate limiting, and privacy](ARCHITECTURE.md)
 

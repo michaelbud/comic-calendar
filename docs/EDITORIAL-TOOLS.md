@@ -36,14 +36,13 @@ Taxonomy values have the form `Accounting & Finance | Puns & Wordplay`. Escape a
 
 ## Import
 
-1. Upload a UTF-8 **.csv** from **Import Comics**. Use the [sample](samples/editorial-import.csv) as a template. Its IDs are examples. A file with just the three headers `comic_id,categories,tags` also works.
-2. Map the ID column and any editable columns. Standard export headers map automatically. Alternate headers can be mapped manually. Tick only the fields you want to update. Protected fields such as titles, dates, slugs, status, image assignments, URLs, and reaction counts stay out of the import.
-3. Choose taxonomy and blank-value behavior. **Append** adds terms and preserves current assignments. **Replace** substitutes the proposed assignments and needs confirmation before removing any existing ones. **Fill missing only** applies when there are no current assignments. **Ignore** skips the taxonomy. For unfamiliar terms, approve new terms individually, skip them, supply mappings, or reject affected records. Mappings use one `Incoming name = existing-slug-or-ID` line at a time.
-4. Build the dry-run preview. The table shows the current and proposed values along with warnings. Use the filters to find changes and errors. Save exclusions and approvals for each page before navigating away. Unselected fields and missing columns are left alone. Blank values are ignored unless **Clear** is enabled for that field. Review the proposed backup CSV before applying.
-5. Approve new terms as needed and confirm the import. An unapproved required term skips its record. Batches can run automatically while the page is open. Pause automatic processing or resume the job from **Import History**.
-6. Review the results and download the CSV report and backup. The results list partial failures and skipped records. Fix those records and prepare a fresh preview before trying them again.
+1. Choose a UTF-8 **.csv** in **Import Comics** and click **Preview CSV**. Standard headers map automatically. Include the editable columns you want to import. The [sample](samples/editorial-import.csv) uses example IDs. A file with just `comic_id,categories,tags` also works.
+2. Review the proposed values, new terms, and warnings. The preview and its downloadable CSV show the changes across all records. If you need to revise the data, edit your spreadsheet and choose **Upload a revised CSV**.
+3. Select **Approve and import** once for the entire preview. It includes the new terms and any changes to assignments shown there. Batches run while the page stays open, and you can resume from **Import History**. The results and backup are available to download.
 
-A complete export includes a modification timestamp and a fingerprint. Keep both in the edited CSV to catch changes made after the export, including taxonomy and metadata edits that leave the WordPress timestamp unchanged. An export conflict can be approved individually. Any change detected between preview and execution causes a skip and requires a fresh preview. Duplicate IDs block every occurrence. The importer updates existing comics only.
+By default, blank cells keep existing values and taxonomy values add to existing assignments. Use **Import options** before uploading or **Advanced import options** on the preview if you need custom mappings, to clear fields, or to replace assignments. For term mappings, enter one `Incoming name = existing-slug-or-ID` line at a time. The importer updates existing comics only. Titles, dates, slugs, status, image assignments, URLs, and reaction counts are protected.
+
+Keep the export timestamp and fingerprint if you want the preview to flag rows changed since export. Review those warnings before approval or use the advanced option to skip them. Comics changed after the preview are skipped. Duplicate IDs block every occurrence.
 
 ## Backup and rollback
 
@@ -57,7 +56,7 @@ History retains 20 completed jobs for up to 30 days by default. Adjust both limi
 
 1. Export **Editorial Categorization** and, if needed, the large-artwork ZIP. Also export the taxonomy dictionary.
 2. Ask the reviewer to keep each `comic_id`, reuse approved terms from the dictionary, and return `comic_id,categories,tags`. Keep `last_modified` and `metadata_fingerprint` too if you included them through Custom Export.
-3. Map the three columns and select only Categories and Tags. Use Append, review unfamiliar terms, and download the dry run before confirming.
+3. Upload the three-column CSV and select **Preview CSV**. Review unfamiliar terms and select **Approve and import**. By default these taxonomy assignments are added to the existing ones.
 4. Check the resulting Gallery filters and download the import report. The comic artwork, titles, publication dates, and URLs are preserved throughout the process.
 
 Use standard WordPress term screens to create and rename terms. The Tools taxonomy tab adds assignment counts, unassigned counts, possible duplicates, previewed bulk assignments, merge into an existing term, and unused-term removal. Merge assigns the destination before removing the sources. Category suggestions are available as an [optional list](samples/starter-categories.txt), with a preview before creation.

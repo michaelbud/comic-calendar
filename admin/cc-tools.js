@@ -29,19 +29,4 @@
         }, 1200);
     }
 
-    var approvals = document.querySelector('[data-cc-term-approvals]');
-    if (approvals) {
-        approvals.form.addEventListener('submit', function () {
-            var input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'approved_json';
-            input.value = JSON.stringify(Array.from(approvals.querySelectorAll('input:checked'), function (term) {
-                return term.value;
-            }));
-            approvals.form.appendChild(input);
-            approvals.querySelectorAll('input').forEach(function (term) {
-                term.removeAttribute('name');
-            });
-        });
-    }
 }());

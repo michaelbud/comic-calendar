@@ -327,6 +327,11 @@ body.cc-lightbox-open { overflow:hidden; }
 .cc-library-reading { text-align:center; max-width:var(--cc-width,1000px); margin:auto; }
 .cc-library-reading figure { margin:20px 0; }
 .cc-library-reading img,.cc-library-tile img { display:block; max-width:100%; height:auto; object-fit:contain; margin:auto; box-shadow:none; }
+.cc-library .cc-library-reading figure img {
+    width: auto;
+    max-height: 95vh;
+    max-height: 95svh;
+}
 .cc-library-reading time,.cc-library-tile time,.cc-library-count { color:var(--cc-secondary,#666); font-size:.9em; }
 .cc-library-star { color:var(--cc-star,#000); display:block; font-size:.85em; }
 .cc-library-strip-nav { border-block:1px solid var(--cc-border,#ddd); padding:12px 0; }
@@ -442,7 +447,6 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 .cc-library .cc-library-month td .cc-calendar-star {
     display: inline;
-    margin-inline-start: .15em;
     color: var(--cc-star, #000);
     -webkit-text-stroke: 2px var(--cc-published-text, #fff);
     paint-order: stroke fill;
@@ -662,6 +666,64 @@ body.cc-lightbox-open { overflow:hidden; }
     background: #121212;
 }
 
+.cc-comic-actions {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-block: .8em;
+}
+.cc-comic-actions .cc-appreciation {
+    flex-direction: column;
+    margin-block: 0;
+}
+.cc-copy-link {
+    position: relative;
+}
+.cc-copy-link button:not([hidden]) {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: .2rem;
+    border: 1px solid transparent;
+    border-radius: .375rem;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+.cc-copy-link button:hover {
+    border-color: var(--cc-active, #000);
+}
+.cc-copy-link button:focus-visible {
+    outline: 2px solid var(--cc-primary, CanvasText);
+    outline-offset: 2px;
+}
+.cc-copy-link-popover {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: calc(100% + .25rem);
+    inset-inline-end: 0;
+    inline-size: max-content;
+    max-inline-size: min(15rem, 70vw);
+}
+.cc-copy-link-popover .cc-share-feedback:not(:empty) {
+    display: block;
+    padding: .4rem .65rem;
+    border-radius: .375rem;
+    color: var(--cc-published-text, #fff);
+    background: var(--cc-published-bg, #000);
+    font-size: .8rem;
+    text-align: center;
+}
+.cc-copy-link-popover input {
+    box-sizing: border-box;
+    inline-size: min(15rem, 70vw);
+    font: inherit;
+}
 .cc-appreciation {
     display: flex;
     align-items: center;
@@ -692,17 +754,28 @@ body.cc-lightbox-open { overflow:hidden; }
 .cc-reaction-buttons button {
     display: grid;
     place-items: center;
+    align-content: center;
+    gap: .2rem;
     min-width: 44px;
     min-height: 44px;
     padding: .2rem;
     border-color: transparent;
     border-radius: .375rem;
-    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
     font-size: 1.375rem;
     line-height: 1;
 }
+.cc-reaction-emoji {
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+.cc-reaction-buttons button:disabled {
+    cursor: default;
+}
+.cc-reaction-buttons .cc-reaction-count {
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+}
 .cc-reaction-buttons button[aria-pressed="true"],
-.cc-reaction-buttons button:hover {
+.cc-reaction-buttons button:enabled:hover {
     border-color: var(--cc-active, #000);
 }
 .cc-reaction-buttons button:focus-visible {
@@ -719,8 +792,7 @@ body.cc-lightbox-open { overflow:hidden; }
 .cc-appreciation [data-cc-vote-status]:empty {
     display: none;
 }
-.cc-appreciation [data-cc-vote-status],
-.cc-appreciation .cc-reaction-count {
+.cc-appreciation [data-cc-vote-status] {
     font-size: .85em;
 }
 
@@ -1018,6 +1090,8 @@ body.cc-lightbox-open { overflow:hidden; }
     place-items: center;
     box-sizing: border-box;
     aspect-ratio: 4 / 3;
+    max-block-size: 95vh;
+    max-block-size: 95svh;
     padding: clamp(.4rem, 1cqi, .8rem);
     background-color: color-mix(in srgb, currentColor 4%, transparent);
 }

@@ -178,6 +178,15 @@ function cc_appreciation_breakdown( $id ) {
 	return $wpdb->get_results( $wpdb->prepare( "SELECT reaction, COUNT(*) AS total FROM $votes WHERE comic_id = %d GROUP BY reaction", $id ), OBJECT_K );
 }
 
+function cc_appreciation_counts( $id ) {
+	$breakdown = cc_appreciation_breakdown( $id );
+	$counts    = array();
+	foreach ( array_keys( cc_appreciation_reactions() ) as $reaction ) {
+		$counts[ $reaction ] = (int) ( $breakdown[ $reaction ]->total ?? 0 );
+	}
+	return $counts;
+}
+
 function cc_appreciation_response( WP_REST_Request $request ) {
 	global $wpdb;
 
@@ -248,7 +257,8 @@ function cc_appreciation_response( WP_REST_Request $request ) {
 		'reaction' => $reaction,
 	);
 	if ( $options['favorites_counts'] ) {
-		$data['count'] = cc_appreciation_total( $id );
+		$data['counts'] = cc_appreciation_counts( $id );
+		$data['count']  = $data['counts']['laugh'];
 	}
 
 	$response = new WP_REST_Response( $data );
@@ -279,20 +289,32 @@ function cc_appreciation_control( $id ) {
 	}
 
 	cc_enqueue_interactions();
+	$show_counts = $options['favorites_counts'];
+	$counts      = $show_counts ? cc_appreciation_counts( $id ) : array();
 	ob_start();
 	?>
 	<div class="cc-appreciation" data-cc-appreciation="<?php echo esc_url( rest_url( 'comic-calendar/v1/appreciation/' . $id ) ); ?>">
-		<div class="cc-reaction-buttons" role="group" aria-label="<?php esc_attr_e( 'React to this comic', 'comic-calendar' ); ?>" hidden>
+		<div class="cc-reaction-buttons" role="group" aria-label="<?php esc_attr_e( 'React to this comic', 'comic-calendar' ); ?>" <?php echo $show_counts ? '' : 'hidden'; ?>>
 			<?php foreach ( cc_appreciation_reactions() as $reaction => list( $emoji, $label ) ) : ?>
-				<?php $label = 'laugh' === $reaction && $options['favorites_label'] ? $options['favorites_label'] : $label; ?>
-				<button type="button" data-cc-appreciate="<?php echo esc_attr( $reaction ); ?>" aria-pressed="false" aria-label="<?php echo esc_attr( $label ); ?>" title="<?php echo esc_attr( $label ); ?>">
-					<span aria-hidden="true"><?php echo esc_html( $emoji ); ?></span>
+				<?php
+				$label    = 'laugh' === $reaction && $options['favorites_label'] ? $options['favorites_label'] : $label;
+				$count_id = $show_counts ? wp_unique_id( 'cc-reaction-count-' ) : '';
+				?>
+				<button type="button" data-cc-appreciate="<?php echo esc_attr( $reaction ); ?>" aria-pressed="false" aria-label="<?php echo esc_attr( $label ); ?>" title="<?php echo esc_attr( $label ); ?>" disabled
+					<?php if ( $count_id ) : ?>
+						aria-describedby="<?php echo esc_attr( $count_id ); ?>"
+					<?php endif; ?>
+				>
+					<span class="cc-reaction-emoji" aria-hidden="true"><?php echo esc_html( $emoji ); ?></span>
+					<?php if ( $show_counts ) : ?>
+						<span class="cc-reaction-count" id="<?php echo esc_attr( $count_id ); ?>">
+							<span class="cc-visually-hidden"><?php esc_html_e( 'Total reactions', 'comic-calendar' ); ?> </span>
+							<span data-cc-vote-count="<?php echo esc_attr( $reaction ); ?>"><?php echo esc_html( number_format_i18n( $counts[ $reaction ] ) ); ?></span>
+						</span>
+					<?php endif; ?>
 				</button>
 			<?php endforeach; ?>
 		</div>
-		<?php if ( $options['favorites_counts'] ) : ?>
-			<span class="cc-reaction-count"><?php esc_html_e( 'Laughs', 'comic-calendar' ); ?> <span data-cc-vote-count><?php echo esc_html( number_format_i18n( cc_appreciation_total( $id ) ) ); ?></span></span>
-		<?php endif; ?>
 		<span data-cc-vote-status role="status"></span>
 	</div>
 	<?php

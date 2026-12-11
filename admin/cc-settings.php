@@ -105,7 +105,7 @@ function cc_settings_fields() {
 			'archive_categories'  => array( 'slugs', __( 'Limit archive selection to category slugs (comma-separated)', 'comic-calendar' ) ),
 			'archive_collections' => array( 'slugs', __( 'Limit archive selection to public collection slugs (comma-separated)', 'comic-calendar' ) ),
 			'favorites'           => array( 'checkbox', __( 'Enable anonymous Reader Favorites', 'comic-calendar' ) ),
-			'favorites_counts'    => array( 'checkbox', __( 'Show public laugh counts', 'comic-calendar' ) ),
+			'favorites_counts'    => array( 'checkbox', __( 'Show public reaction counts', 'comic-calendar' ) ),
 			'favorites_label'     => array( 'label', __( 'Laugh reaction label', 'comic-calendar' ) ),
 		),
 		'content'   => array(

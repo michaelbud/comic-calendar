@@ -282,7 +282,7 @@ function cc_library_latest( $id = 0 ) {
 				<?php endif; ?>
 			</figure>
 		<?php endif; ?>
-		<?php echo cc_appreciation_control( $id ); ?>
+		<?php echo cc_comic_actions( $id ); ?>
 		<nav class="cc-library-strip-nav" aria-label="<?php esc_attr_e( 'Comic navigation', 'comic-calendar' ); ?>">
 			<?php
 			foreach ( $nav as $key => $url ) {
@@ -290,7 +290,7 @@ function cc_library_latest( $id = 0 ) {
 			}
 			?>
 		</nav>
-		<?php echo cc_sharing_controls( $id ); ?>
+		<?php echo cc_sharing_controls( $id, false ); ?>
 		<?php if ( $transcript ) : ?>
 			<details class="cc-comic-transcript">
 				<summary><?php esc_html_e( 'Comic transcript', 'comic-calendar' ); ?></summary>

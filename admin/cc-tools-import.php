@@ -289,6 +289,10 @@ function cc_tools_plan( $job, $row, &$settings ) {
 	if ( $changed_after_export ) {
 		$journal['warnings'][] = __( 'This comic changed after the CSV was exported.', 'comic-calendar' );
 		$journal['conflict']   = true;
+		if ( 'skip' === $settings['conflicts'] ) {
+			$journal['warnings'][] = __( 'The import options exclude records changed since export.', 'comic-calendar' );
+			return array( 'skipped', $journal );
+		}
 	}
 	try {
 		foreach ( $settings['fields'] as $field ) {
@@ -402,18 +406,22 @@ function cc_tools_apply_plan( $job, $row, $settings ) {
 		$journal['warnings'][] = __( 'The comic changed after preview. Upload again to review its current values.', 'comic-calendar' );
 		return array( 'skipped', $journal );
 	}
-	if ( ! empty( $journal['conflict'] ) && ( 'proceed' !== $settings['conflicts'] || ! in_array( (int) $row['line'], $settings['reviewed'], true ) ) ) {
+	$whole_preview_approved = ! empty( $settings['approve_preview'] );
+	if ( ! empty( $journal['conflict'] ) && ( 'skip' === $settings['conflicts'] || ( ! $whole_preview_approved && ! in_array( (int) $row['line'], $settings['reviewed'] ?? array(), true ) ) ) ) {
 		$journal['warnings'][] = __( 'The export conflict was left unapproved.', 'comic-calendar' );
 		return array( 'skipped', $journal );
 	}
-	if ( ! empty( $journal['removal'] ) && ! $settings['remove'] ) {
-		$journal['warnings'][] = __( 'Removing existing taxonomy assignments was left unapproved.', 'comic-calendar' );
-		return array( 'skipped', $journal );
-	}
-	foreach ( $journal['changes'] as $change ) {
-		if ( array_diff( array_keys( $change['new'] ), $settings['approved'] ) ) {
-			$journal['warnings'][] = __( 'One or more proposed taxonomy terms were left unapproved.', 'comic-calendar' );
+	// A batch started on an older version must keep the approvals it was given.
+	if ( ! $whole_preview_approved ) {
+		if ( ! empty( $journal['removal'] ) && empty( $settings['remove'] ) ) {
+			$journal['warnings'][] = __( 'Removing existing taxonomy assignments was left unapproved.', 'comic-calendar' );
 			return array( 'skipped', $journal );
+		}
+		foreach ( $journal['changes'] as $change ) {
+			if ( array_diff( array_keys( $change['new'] ), $settings['approved'] ?? array() ) ) {
+				$journal['warnings'][] = __( 'One or more proposed taxonomy terms were left unapproved.', 'comic-calendar' );
+				return array( 'skipped', $journal );
+			}
 		}
 	}
 
@@ -524,6 +532,8 @@ function cc_tools_batch( $job ) {
 	list( $statuses, $next ) = $stages[ $phase ];
 	$limit                   = in_array( $phase, array( 'indexing', 'previewing' ), true ) ? 100 : 30;
 	$rows                    = cc_tools_job_rows( $id, $statuses, $limit );
+	$remaining               = count( $rows );
+	$deadline                = microtime( true ) + 5;
 	foreach ( $rows as $row ) {
 		switch ( $phase ) {
 			case 'indexing':
@@ -573,12 +583,12 @@ function cc_tools_batch( $job ) {
 				cc_tools_rollback_row( $id, $row );
 				break;
 		}
+		--$remaining;
+		if ( microtime( true ) >= $deadline ) {
+			break;
+		}
 	}
-	if ( 'previewing' === $phase ) {
-		// Persist proposed term approvals independently of browser input.
-		cc_tools_job_save( $id, $phase, $settings );
-	}
-	if ( count( $rows ) < $limit ) {
+	if ( ! $remaining && count( $rows ) < $limit ) {
 		if ( 'complete' === $next ) {
 			$settings['totals'] = cc_tools_import_totals( $id );
 			$wpdb->update( $table, array( 'source' => '' ), array( 'job_id' => $id ) );

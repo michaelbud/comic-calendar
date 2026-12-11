@@ -24,6 +24,7 @@
                 <element value="cc_calendar_legend"/>
                 <element value="cc_calendar_month_grid"/>
                 <element value="cc_calendar_pager_link"/>
+                <element value="cc_comic_actions"/>
                 <element value="cc_collection_intro"/>
                 <element value="cc_collections_index"/>
                 <element value="cc_legacy_calendar"/>

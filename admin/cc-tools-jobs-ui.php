@@ -73,7 +73,10 @@ function cc_tools_job_screen( $job ) {
 	?>
 	<h2><?php echo esc_html( $is_preview ? __( 'Dry-run preview', 'comic-calendar' ) : ( 'rolled_back' === $phase ? __( 'Rollback results', 'comic-calendar' ) : __( 'Import results', 'comic-calendar' ) ) ); ?></h2>
 	<?php if ( $is_preview ) : ?>
-		<p><?php esc_html_e( 'Review current and proposed values before approving this import. Comic metadata and taxonomy assignments have not been changed.', 'comic-calendar' ); ?></p>
+		<p><?php esc_html_e( 'Review the proposed values and new terms. If anything needs changing, edit your CSV and upload it again.', 'comic-calendar' ); ?></p>
+		<?php if ( ! isset( $job['settings']['preview_key'] ) && 'skip' === $job['settings']['conflicts'] ) : ?>
+			<p><?php esc_html_e( 'This saved preview skips comics changed since export. Upload the CSV again to preview those changes with the current values.', 'comic-calendar' ); ?></p>
+		<?php endif; ?>
 	<?php endif; ?>
 	<ul>
 		<li><?php echo esc_html( __( 'Total records', 'comic-calendar' ) . ' · ' . number_format_i18n( array_sum( array_column( $counts, 'total' ) ) ) ); ?></li>
@@ -109,35 +112,27 @@ function cc_tools_job_screen( $job ) {
 			)
 		);
 		?>
-					"><?php esc_html_e( 'Revise mappings and options', 'comic-calendar' ); ?></a></p>
+					"><?php esc_html_e( 'Advanced import options', 'comic-calendar' ); ?></a></p>
 	<?php endif; ?>
-	<?php cc_tools_rows_screen( $job ); ?>
+	<?php if ( $is_preview ) : ?>
+		<p><a href="<?php echo esc_url( cc_tools_url( array( 'tab' => 'import' ) ) ); ?>"><?php esc_html_e( 'Upload a revised CSV', 'comic-calendar' ); ?></a></p>
+	<?php endif; ?>
+
 	<?php if ( $is_preview && ! empty( $counts['planned']->total ) ) : ?>
-		<div id="cc-import-approval">
-		<h3><?php esc_html_e( 'Approve and apply', 'comic-calendar' ); ?></h3>
 		<?php cc_tools_form( 'confirm', 'import', $id ); ?>
-		<?php $proposals = $job['settings']['proposals']; ?>
-		<?php if ( $proposals ) : ?>
-			<fieldset data-cc-term-approvals>
-				<legend><?php esc_html_e( 'Approve proposed new terms', 'comic-calendar' ); ?></legend>
-				<p class="description"><?php esc_html_e( 'Records that need an unapproved term are skipped. Revise mappings to use an existing term.', 'comic-calendar' ); ?></p>
-				<?php
-				$similar = cc_tools_term_candidates();
-				foreach ( $proposals as $key => $proposal ) :
-					$candidates = cc_tools_similar_names( $proposal['name'], $similar[ $proposal['field'] ] ?? array() );
-					?>
-					<label><input type="checkbox" name="approved[]" value="<?php echo esc_attr( $key ); ?>"> <?php echo esc_html( cc_tools_field_label( $proposal['field'] ) . ' · ' . $proposal['name'] ); ?></label>
-					<?php if ( $candidates ) : ?>
-						<span class="description"><?php echo esc_html( __( 'Similar existing terms', 'comic-calendar' ) . ' · ' . implode( ', ', $candidates ) ); ?></span>
-					<?php endif; ?><br>
-				<?php endforeach; ?>
-			</fieldset>
+		<?php wp_nonce_field( cc_tools_approval_action( $job ), 'cc_import_preview', false ); ?>
+		<p><?php esc_html_e( 'Approval applies the changes shown in this preview, including new terms and any assignment removals. Comics changed after this preview will be skipped.', 'comic-calendar' ); ?></p>
+		<?php if ( ! empty( $job['settings']['proposals'] ) ) : ?>
+			<p>
+			<?php
+			$term_count = count( $job['settings']['proposals'] );
+			/* translators: %s: number of proposed new taxonomy terms. */
+			echo esc_html( sprintf( _n( '%s new term proposed', '%s new terms proposed', $term_count, 'comic-calendar' ), number_format_i18n( $term_count ) ) );
+			?>
+			</p>
 		<?php endif; ?>
-		<p><label><input name="remove" type="checkbox" value="1"> <?php esc_html_e( 'Approve the removal of existing taxonomy assignments shown in the preview', 'comic-calendar' ); ?></label></p>
-		<p><label><input name="confirm" type="checkbox" value="1" required> <?php esc_html_e( 'I reviewed the preview and approve applying the selected changes.', 'comic-calendar' ); ?></label></p>
-		<?php submit_button( __( 'Start import', 'comic-calendar' ) ); ?>
+		<?php submit_button( __( 'Approve and import', 'comic-calendar' ), 'primary', 'approve', false ); ?>
 		</form>
-		</div>
 	<?php elseif ( 'complete' === $phase && ( ! empty( $counts['applied']->total ) || ! empty( $counts['failed']->total ) ) ) : ?>
 		<h3><?php esc_html_e( 'Roll back this import', 'comic-calendar' ); ?></h3>
 		<?php cc_tools_form( 'rollback', 'history', $id ); ?>
@@ -146,6 +141,7 @@ function cc_tools_job_screen( $job ) {
 		</form>
 	<?php endif; ?>
 	<?php
+	cc_tools_rows_screen( $job );
 }
 
 function cc_tools_rows_screen( $job ) {
@@ -187,11 +183,6 @@ function cc_tools_rows_screen( $job ) {
 			<a href="<?php echo esc_url( cc_tools_url( $base + array( 'show' => $value ) ) ); ?>" <?php echo $value === $filter ? 'aria-current="true"' : ''; ?>><?php echo esc_html( $label ); ?></a> &nbsp;
 		<?php endforeach; ?>
 	</p>
-	<?php if ( $is_preview ) : ?>
-		<?php cc_tools_form( 'row_choices', 'import', $id ); ?>
-		<?php cc_tools_hidden( 'records_page', $page ); ?>
-		<?php cc_tools_hidden( 'show', $filter ); ?>
-	<?php endif; ?>
 	<table class="widefat striped"><thead><tr>
 		<th scope="col"><?php esc_html_e( 'Record', 'comic-calendar' ); ?></th>
 		<th scope="col"><?php esc_html_e( 'Field', 'comic-calendar' ); ?></th>
@@ -207,12 +198,8 @@ function cc_tools_rows_screen( $job ) {
 			<?php
 			echo esc_html( '#' . $row['line'] . ' · ' . $row['comic_id'] . ' · ' . ( $permitted ? ( $journal['title'] ?? '' ) : '' ) . ' · ' . $labels[ $row['status'] ] );
 			?>
-			<?php if ( $is_preview && 'planned' === $row['status'] && $permitted ) : ?>
-				<?php cc_tools_hidden( 'shown[]', $row['line'] ); ?>
-				<label><input type="checkbox" name="exclude[]" value="<?php echo esc_attr( $row['line'] ); ?>" <?php checked( $row['excluded'], 1 ); ?>> <?php esc_html_e( 'Exclude this record', 'comic-calendar' ); ?></label>
-				<?php if ( ! empty( $journal['conflict'] ) && 'proceed' === $job['settings']['conflicts'] ) : ?>
-					<label><input type="checkbox" name="reviewed[]" value="<?php echo esc_attr( $row['line'] ); ?>" <?php checked( in_array( (int) $row['line'], $job['settings']['reviewed'], true ) ); ?>> <?php esc_html_e( 'Approve this export conflict', 'comic-calendar' ); ?></label>
-				<?php endif; ?>
+			<?php if ( $row['excluded'] ) : ?>
+				&middot; <?php esc_html_e( 'Excluded', 'comic-calendar' ); ?>
 			<?php endif; ?>
 		</th></tr>
 		<?php if ( $permitted ) : ?>
@@ -239,10 +226,6 @@ function cc_tools_rows_screen( $job ) {
 		<?php endif; ?>
 	<?php endforeach; ?>
 	</tbody></table>
-	<?php if ( $is_preview ) : ?>
-		<?php submit_button( __( 'Save exclusions and conflict approvals for this page', 'comic-calendar' ), 'secondary' ); ?>
-		</form>
-	<?php endif; ?>
 	<p>
 	<?php if ( $page > 1 ) : ?>
 		<a href="
@@ -469,6 +452,13 @@ function cc_tools_handle_action() {
 					'size'     => 0,
 				)
 			);
+			if ( '1' !== cc_tools_request( 'custom_setup' ) ) {
+				if ( cc_tools_configure( cc_tools_job( $redirect['job'] ), true ) ) {
+					$redirect['auto'] = '1';
+				} else {
+					cc_tools_notice( 'info', __( 'Map an ID column and at least one editable field to preview this CSV.', 'comic-calendar' ) );
+				}
+			}
 		} elseif ( 'report' === $operation ) {
 			$job = cc_tools_job( $id );
 			if ( ! in_array( $job['phase'], array( 'preview', 'complete', 'rolled_back' ), true ) ) {
@@ -490,6 +480,10 @@ function cc_tools_handle_action() {
 	exit;
 }
 
+function cc_tools_approval_action( $job ) {
+	return 'cc_approve_import_' . $job['id'] . '_' . ( $job['settings']['preview_key'] ?? 'legacy' );
+}
+
 function cc_tools_change_job( $job, $operation, $redirect ) {
 	$phase    = $job['phase'];
 	$id       = (int) $job['id'];
@@ -500,32 +494,11 @@ function cc_tools_change_job( $job, $operation, $redirect ) {
 	} elseif ( 'batch' === $operation ) {
 		cc_tools_batch( $job );
 		$redirect['auto'] = '1' === cc_tools_request( 'auto' ) ? '1' : '0';
-	} elseif ( 'row_choices' === $operation && 'preview' === $phase ) {
-		global $wpdb;
-		list( , $table ) = cc_tools_tables();
-		$shown           = array_slice( cc_tools_id_list( cc_tools_request( 'shown', array() ) ), 0, 20 );
-		$exclude         = cc_tools_id_list( cc_tools_request( 'exclude', array() ) );
-		foreach ( $shown as $line ) {
-			$wpdb->update(
-				$table,
-				array( 'excluded' => in_array( $line, $exclude, true ) ? 1 : 0 ),
-				array(
-					'job_id' => $id,
-					'line'   => $line,
-					'status' => 'planned',
-				)
-			);
+	} elseif ( 'confirm' === $operation && 'preview' === $phase ) {
+		if ( ! wp_verify_nonce( cc_tools_request( 'cc_import_preview' ), cc_tools_approval_action( $job ) ) ) {
+			throw new RuntimeException( __( 'Open the current preview and approve it again.', 'comic-calendar' ) );
 		}
-		$settings['reviewed']     = array_values( array_unique( array_merge( array_diff( $settings['reviewed'], $shown ), array_intersect( $shown, cc_tools_id_list( cc_tools_request( 'reviewed', array() ) ) ) ) ) );
-		$redirect['records_page'] = absint( cc_tools_request( 'records_page' ) );
-		$redirect['show']         = sanitize_key( cc_tools_request( 'show' ) );
-		cc_tools_job_save( $id, $phase, $settings );
-		cc_tools_notice( 'success', __( 'Record choices saved.', 'comic-calendar' ) );
-	} elseif ( 'confirm' === $operation && 'preview' === $phase && '1' === cc_tools_request( 'confirm' ) ) {
-		$approved             = cc_tools_request( 'approved_json' );
-		$ids                  = $approved ? json_decode( $approved, true ) : cc_tools_request( 'approved', array() );
-		$settings['approved'] = array_values( array_intersect( array_keys( $settings['proposals'] ), (array) $ids ) );
-		$settings['remove']   = '1' === cc_tools_request( 'remove' );
+		$settings['approve_preview'] = true;
 		cc_tools_job_save( $id, 'running', $settings );
 		$redirect['auto'] = '1';
 	} elseif ( 'rollback' === $operation && 'complete' === $phase && '1' === cc_tools_request( 'confirm' ) ) {

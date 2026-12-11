@@ -46,16 +46,22 @@ def export(page, ids, preset="complete-library", artwork="", columns=(), status=
     return download(page, "Download export")
 
 
-def upload(page, content, filename="editorial-test.csv"):
+def upload(page, content, filename="editorial-test.csv", custom=False):
     page.goto(TOOLS + "&tab=import")
     page.locator('input[name=editorial_csv]').set_input_files(
         {"name": filename, "mimeType": "text/csv", "buffer": content}
     )
-    page.get_by_role("button", name="Upload and map columns").click()
+    if custom:
+        page.get_by_text("Import options", exact=True).click()
+        page.get_by_role("checkbox", name="Set custom column mappings", exact=False).check()
+    page.get_by_role("button", name="Preview CSV").click()
     return int(parse_qs(urlparse(page.url).query).get("job", ["0"])[0])
 
 
-def configure(page, fields, clear=(), modes=None, missing=None, review=False):
+def configure(page, fields, clear=(), modes=None, missing=None):
+    checked_fields = page.locator('[name="update[]"]:enabled:checked')
+    while checked_fields.count():
+        checked_fields.first.uncheck()
     for index, field in fields.items():
         page.locator(f"#cc-map-{index}").select_option(field)
         page.locator(f'[name="update[]"][value="{index}"]').check()
@@ -65,20 +71,13 @@ def configure(page, fields, clear=(), modes=None, missing=None, review=False):
         page.locator(f'[name="modes[{field}]"]').select_option(mode)
     for field, mode in (missing or {}).items():
         page.locator(f'[name="missing[{field}]"]').select_option(mode)
-    if review:
-        page.locator('[name="conflicts"]').select_option("proceed")
     page.get_by_role("button", name="Build dry-run preview").click()
     expect(page.get_by_role("heading", name="Dry-run preview", exact=True)).to_be_visible(timeout=30000)
 
 
-def confirm(page, approved=(), remove=False):
-    for name in approved:
-        page.get_by_label(name, exact=False).check()
-    if remove:
-        page.get_by_label("Approve the removal of existing taxonomy assignments", exact=False).check()
-    page.get_by_label("I reviewed the preview", exact=False).check()
-    page.get_by_role("button", name="Start import").click()
-    expect(page.get_by_role("heading", name="Import results", exact=True)).to_be_visible(timeout=30000)
+def confirm(page):
+    page.get_by_role("button", name="Approve and import").click()
+    expect(page.get_by_role("heading", name="Import results", exact=True)).to_be_visible(timeout=45000)
 
 
 def rollback(page):
@@ -168,7 +167,7 @@ def run(page, ids):
     print("PASS CSV formatting, full and custom exports, status filtering, artwork manifest, and taxonomy dictionary")
 
     upload(page, data)
-    configure(page, {10: "caption", 16: "categories", 17: "tags"})
+    expect(page.get_by_role("heading", name="Dry-run preview", exact=True)).to_be_visible(timeout=30000)
     expect(page.get_by_text("Unchanged · 2", exact=True)).to_be_visible()
     print("PASS complete CSV round-trip with Unicode, quotes, multiline text, and escaped terms")
 
@@ -178,19 +177,18 @@ def run(page, ids):
             ["ID", "Comic Categories", "Custom Tag Header", "Punchline", "transcript", "title", "last_modified"],
             [
                 [comic, "Tools New Category | tools new category", "Tools Existing Tag | Tools New Tag", "Revised caption", "", "Protected title", ""],
-                [draft, "Tools Draft Category", "", "Draft caption should be excluded", "", "", ""],
                 [ids["page"], "Invalid", "", "", "", "", ""],
             ],
         ),
+        custom=True,
     )
     configure(page, {1: "categories", 2: "tags", 3: "caption", 4: "transcript"})
     expect(page.get_by_text("Invalid · 1", exact=True)).to_be_visible()
     assert wp("post", "meta", "get", str(comic), "cc_caption") == original_caption
     plan = csv_records(download(page, "Download dry-run CSV"))
     assert any(row["field"] == "caption" and row["previous_value"] == original_caption and row["applied_or_proposed_value"] == "Revised caption" for row in plan)
-    page.locator('[name="exclude[]"][value="3"]').check()
-    page.get_by_role("button", name="Save exclusions and conflict approvals for this page").click()
-    confirm(page, ("Tools New Category", "Tools New Tag"))
+    expect(page.locator('.wrap input[type="checkbox"]')).to_have_count(0)
+    confirm(page)
     expect(page.get_by_text("Fields updated · 3", exact=True)).to_be_visible()
     assert wp("post", "meta", "get", str(comic), "cc_transcript") == "Existing transcript"
     assert terms(comic, "cc_category") == {"Tools Original | slash \\", "Tools New Category"}
@@ -210,7 +208,7 @@ def run(page, ids):
     assert terms(comic, "cc_tag") == {"Tools Existing Tag"}
     print("PASS mapping, selection, approvals, append, empty preservation, search, history, backup, and selective rollback")
 
-    upload(page, csv_bytes(["comic_id", "categories", "caption"], [[comic, "Tools New Category", ""], [draft, "Tools New Category", ""]]))
+    upload(page, csv_bytes(["comic_id", "categories", "caption"], [[comic, "Tools New Category", ""], [draft, "Tools New Category", ""]]), custom=True)
     configure(page, {1: "categories", 2: "caption"}, clear=(2,), modes={"categories": "fill"})
     confirm(page)
     assert terms(comic, "cc_category") == {"Tools Original | slash \\"}
@@ -218,10 +216,10 @@ def run(page, ids):
     assert json.loads(wp("eval", f"echo wp_json_encode( get_post_meta( {comic}, 'cc_caption', true ) );")) == ""
     rollback(page)
 
-    upload(page, csv_bytes(["comic_id", "categories", "description"], [[comic, "Tools New Category", "<p>New description</p>"], [draft, "Tools New Category", "<p>Draft description</p>"]]))
+    upload(page, csv_bytes(["comic_id", "categories", "description"], [[comic, "Tools New Category", "<p>New description</p>"], [draft, "Tools New Category", "<p>Draft description</p>"]]), custom=True)
     configure(page, {1: "categories", 2: "description"}, modes={"categories": "replace"})
     draft_original = json.loads(wp("post", "get", str(draft), "--format=json"))
-    confirm(page, remove=True)
+    confirm(page)
     expect(page.get_by_text("Taxonomy relationships removed · 1", exact=True)).to_be_visible()
     assert terms(comic, "cc_category") == {"Tools New Category"}
     assert_protected(draft, {key: draft_original[key] for key in protected_fields})
@@ -229,18 +227,34 @@ def run(page, ids):
     rollback(page)
 
     upload(page, csv_bytes(["comic_id", "last_modified", "caption"], [[comic, "2001-01-01T01:00:00Z", "Conflict"], [draft, "", "Competing edit"]]))
-    configure(page, {2: "caption"})
+    expect(page.get_by_role("heading", name="Dry-run preview", exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_text("This comic changed after the CSV was exported.")).to_be_visible()
     wp("post", "meta", "update", str(draft), "cc_caption", "After preview")
     confirm(page)
-    expect(page.get_by_text("Skipped · 2", exact=True)).to_be_visible()
+    expect(page.get_by_text("Skipped · 1", exact=True)).to_be_visible()
+    assert wp("post", "meta", "get", str(comic), "cc_caption") == "Conflict"
     assert wp("post", "meta", "get", str(draft), "cc_caption") == "After preview"
 
     upload(page, csv_bytes(["comic_id", "categories"], [[comic, "One"], [comic, "Two"]]))
-    configure(page, {1: "categories"})
-    expect(page.get_by_text("Invalid · 2", exact=True)).to_be_visible()
+    expect(page.get_by_text("Invalid · 2", exact=True)).to_be_visible(timeout=30000)
     assert upload(page, b'comic_id,caption\n123,"broken\n') == 0
     expect(page.get_by_text("Invalid CSV quoting", exact=False)).to_be_visible()
     print("PASS fill, replace, clear, protected draft dates, stale previews, duplicate IDs, and malformed uploads")
+    original_tags = terms(comic, "cc_tag")
+    new_tags = {f"Tools Bulk Tag {number:03d}" for number in range(1, 301)}
+    upload(page, csv_bytes(["comic_id", "last_modified", "tags"], [[comic, "2001-01-01T01:00:00Z", " | ".join(sorted(new_tags))]]))
+    expect(page.get_by_text("300 new terms proposed", exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_text("This comic changed after the CSV was exported.")).to_be_visible()
+    expect(page.locator('.wrap input[type="checkbox"]')).to_have_count(0)
+    assert terms(comic, "cc_tag") == original_tags
+    assert json.loads(wp("term", "list", "cc_tag", "--search=Tools Bulk Tag", "--format=json")) == []
+    confirm(page)
+    expect(page.get_by_text("Taxonomy terms created · 300", exact=True)).to_be_visible()
+    assert terms(comic, "cc_tag") == original_tags | new_tags
+    rollback(page)
+    assert terms(comic, "cc_tag") == original_tags
+    print("PASS CSV to preview to one approval with 300 new terms, and rollback")
+
     taxonomy_management(page, comic, draft)
 
 

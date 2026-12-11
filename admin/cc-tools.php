@@ -292,10 +292,14 @@ function cc_tools_screen() {
 function cc_tools_upload_screen() {
 	?>
 	<h2><?php esc_html_e( 'Upload a comic metadata CSV', 'comic-calendar' ); ?></h2>
-	<p><?php esc_html_e( 'Import metadata for existing comics by ID. After upload, choose columns and review a preview before applying changes.', 'comic-calendar' ); ?></p>
+	<p><?php esc_html_e( 'Upload your CSV to preview updates to existing comics. Include only the editable columns you want to update. Blank cells keep the current values, and categories, tags, and collections are added to existing assignments.', 'comic-calendar' ); ?></p>
 	<?php cc_tools_form( 'upload', 'import', 0, true ); ?>
 	<p><label><?php esc_html_e( 'UTF-8 CSV file', 'comic-calendar' ); ?> <input type="file" name="editorial_csv" accept=".csv,text/csv" required></label></p>
-	<?php submit_button( __( 'Upload and map columns', 'comic-calendar' ) ); ?>
+	<details>
+		<summary><?php esc_html_e( 'Import options', 'comic-calendar' ); ?></summary>
+		<p><label><input type="checkbox" name="custom_setup" value="1"> <?php esc_html_e( 'Set custom column mappings or change how values are imported', 'comic-calendar' ); ?></label></p>
+	</details>
+	<?php submit_button( __( 'Preview CSV', 'comic-calendar' ) ); ?>
 	</form>
 	<a href="<?php echo esc_url( CC_PLUGIN_URL . 'docs/samples/editorial-import.csv' ); ?>" download><?php esc_html_e( 'Download sample CSV', 'comic-calendar' ); ?></a>
 	<?php
@@ -326,7 +330,7 @@ function cc_tools_config_screen( $job ) {
 						<option value="<?php echo esc_attr( $field ); ?>" <?php selected( $field, $mapped ); ?>><?php echo esc_html( cc_tools_field_label( $field ) ); ?></option>
 					<?php endforeach; ?>
 				</select></td>
-				<td><label><input type="checkbox" name="update[]" value="<?php echo esc_attr( $index ); ?>" <?php checked( in_array( $mapped, $saved['fields'] ?? array(), true ) ); ?>> <?php esc_html_e( 'Update', 'comic-calendar' ); ?> <span class="screen-reader-text"><?php echo esc_html( $header ); ?></span></label></td>
+				<td><label><input type="checkbox" name="update[]" value="<?php echo esc_attr( $index ); ?>" <?php checked( in_array( $mapped, $saved['fields'] ?? cc_tools_import_fields(), true ) ); ?>> <?php esc_html_e( 'Update', 'comic-calendar' ); ?> <span class="screen-reader-text"><?php echo esc_html( $header ); ?></span></label></td>
 				<td><label><input type="checkbox" name="clear[]" value="<?php echo esc_attr( $index ); ?>" <?php checked( in_array( $mapped, $saved['clear'] ?? array(), true ) ); ?>> <?php esc_html_e( 'Clear', 'comic-calendar' ); ?> <span class="screen-reader-text"><?php echo esc_html( $header ); ?></span></label></td>
 			</tr>
 		<?php endforeach; ?>
@@ -355,7 +359,7 @@ function cc_tools_config_screen( $job ) {
 				<select name="missing[<?php echo esc_attr( $field ); ?>]">
 					<?php
 					foreach ( array(
-						'create' => __( 'Propose terms for approval', 'comic-calendar' ),
+						'create' => __( 'Create new terms when the preview is approved', 'comic-calendar' ),
 						'skip'   => __( 'Skip missing terms', 'comic-calendar' ),
 						'map'    => __( 'Require an existing-term mapping', 'comic-calendar' ),
 						'reject' => __( 'Reject record with missing terms', 'comic-calendar' ),
@@ -370,8 +374,8 @@ function cc_tools_config_screen( $job ) {
 	<?php endforeach; ?>
 	<label><?php esc_html_e( 'Export conflicts', 'comic-calendar' ); ?>
 		<select name="conflicts">
-			<option value="skip"><?php esc_html_e( 'Skip conflicting records', 'comic-calendar' ); ?></option>
-			<option value="proceed" <?php selected( $saved['conflicts'] ?? '', 'proceed' ); ?>><?php esc_html_e( 'Review and approve conflicting records individually', 'comic-calendar' ); ?></option>
+			<option value="proceed"><?php esc_html_e( 'Include with a warning in the preview', 'comic-calendar' ); ?></option>
+			<option value="skip" <?php selected( $saved['conflicts'] ?? 'proceed', 'skip' ); ?>><?php esc_html_e( 'Skip records changed since export', 'comic-calendar' ); ?></option>
 		</select>
 	</label>
 	<?php submit_button( __( 'Build dry-run preview', 'comic-calendar' ) ); ?>
@@ -379,7 +383,7 @@ function cc_tools_config_screen( $job ) {
 	<?php
 }
 
-function cc_tools_configure( $job ) {
+function cc_tools_configure( $job, $automatic = false ) {
 	global $wpdb;
 	list( , $table ) = cc_tools_tables();
 	$targets         = array_merge( array( 'comic_id' ), cc_tools_import_fields(), array( 'last_modified', 'metadata_fingerprint' ) );
@@ -391,18 +395,22 @@ function cc_tools_configure( $job ) {
 		'modes'        => array(),
 		'missing'      => array(),
 		'term_map'     => array(),
-		'mapping_text' => (array) cc_tools_request( 'term_map', array() ),
+		'mapping_text' => $automatic ? array() : (array) cc_tools_request( 'term_map', array() ),
 		'proposals'    => array(),
-		'reviewed'     => array(),
-		'conflicts'    => 'proceed' === cc_tools_request( 'conflicts' ) ? 'proceed' : 'skip',
+		'conflicts'    => ! $automatic && 'skip' === cc_tools_request( 'conflicts' ) ? 'skip' : 'proceed',
+		'preview_key'  => wp_generate_uuid4(),
 	);
-	$update          = array_map( 'absint', (array) cc_tools_request( 'update', array() ) );
-	$clear           = array_map( 'absint', (array) cc_tools_request( 'clear', array() ) );
-	foreach ( (array) cc_tools_request( 'map', array() ) as $index => $field ) {
+	$update          = $automatic ? array_keys( $config['headers'] ) : array_map( 'absint', (array) cc_tools_request( 'update', array() ) );
+	$clear           = $automatic ? array() : array_map( 'absint', (array) cc_tools_request( 'clear', array() ) );
+	$mapping         = $automatic ? array_map( 'cc_tools_header_key', $config['headers'] ) : (array) cc_tools_request( 'map', array() );
+	foreach ( $mapping as $index => $field ) {
 		if ( ! isset( $config['headers'][ $index ] ) || ! in_array( $field, $targets, true ) ) {
 			continue;
 		}
 		if ( isset( $config['mapping'][ $field ] ) ) {
+			if ( $automatic ) {
+				return false;
+			}
 			throw new RuntimeException( __( 'Map each supported field to only one column.', 'comic-calendar' ) );
 		}
 		$config['mapping'][ $field ] = (int) $index;
@@ -414,10 +422,13 @@ function cc_tools_configure( $job ) {
 		}
 	}
 	if ( ! isset( $config['mapping']['comic_id'] ) || ! $config['fields'] ) {
+		if ( $automatic ) {
+			return false;
+		}
 		throw new RuntimeException( __( 'Map a comic ID column and select at least one editable field.', 'comic-calendar' ) );
 	}
-	$modes   = (array) cc_tools_request( 'modes', array() );
-	$missing = (array) cc_tools_request( 'missing', array() );
+	$modes   = $automatic ? array() : (array) cc_tools_request( 'modes', array() );
+	$missing = $automatic ? array() : (array) cc_tools_request( 'missing', array() );
 	foreach ( cc_tools_taxonomies() as $field => $taxonomy ) {
 		$mode                        = $modes[ $field ] ?? 'append';
 		$policy                      = $missing[ $field ] ?? 'create';
@@ -437,7 +448,7 @@ function cc_tools_configure( $job ) {
 		}
 	}
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reset staged rows for a new preview.
-	$wpdb->update(
+	$result = $wpdb->update(
 		$table,
 		array(
 			'status'   => 'raw',
@@ -446,7 +457,11 @@ function cc_tools_configure( $job ) {
 		),
 		array( 'job_id' => $job['id'] )
 	);
+	if ( false === $result ) {
+		throw new RuntimeException( __( 'The saved CSV could not be prepared for preview.', 'comic-calendar' ) );
+	}
 	cc_tools_job_save( $job['id'], 'indexing', $config );
+	return true;
 }
 
 require_once CC_PLUGIN_PATH . 'admin/cc-tools-jobs-ui.php';

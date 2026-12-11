@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function cc_sharing_controls( $id ) {
+function cc_sharing_controls( $id, $include_copy = true ) {
 	$options = cc_library_options();
 	if ( ! $options['sharing'] || ! cc_library_public( $id ) ) {
 		return '';
@@ -30,7 +30,7 @@ function cc_sharing_controls( $id ) {
 		'copy'   => __( 'Copy Link', 'comic-calendar' ),
 		'native' => __( 'Share', 'comic-calendar' ),
 	) as $key => $label ) {
-		if ( $options[ 'share_' . $key ] ) {
+		if ( $options[ 'share_' . $key ] && ( 'copy' !== $key || $include_copy ) ) {
 			$items .= '<button hidden type="button" data-cc-share-action="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</button>';
 		}
 	}
@@ -42,6 +42,34 @@ function cc_sharing_controls( $id ) {
 	return '<div class="cc-sharing" role="group" aria-label="' . esc_attr__( 'Share comic', 'comic-calendar' ) . '" data-cc-share-url="' . esc_url( $url )
 		. '" data-cc-share-title="' . esc_attr( $title ) . '">' . $items
 		. '<span class="cc-share-feedback" data-cc-share-feedback role="status"></span></div>';
+}
+
+function cc_comic_actions( $id ) {
+	$options      = cc_library_options();
+	$appreciation = cc_appreciation_control( $id );
+	$copy_link    = $options['share_copy'] && ( $appreciation || $options['sharing'] ) && cc_library_public( $id );
+	if ( ! $appreciation && ! $copy_link ) {
+		return '';
+	}
+
+	ob_start();
+	?>
+	<div class="cc-comic-actions">
+		<?php echo $appreciation; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The reaction renderer escapes its output. ?>
+		<?php if ( $copy_link ) : ?>
+			<?php cc_enqueue_interactions(); ?>
+			<div class="cc-copy-link" data-cc-share-url="<?php echo esc_url( cc_get_comic_pretty_url( $id ) ); ?>">
+				<button hidden type="button" data-cc-share-action="copy" aria-label="<?php esc_attr_e( 'Copy comic link', 'comic-calendar' ); ?>" title="<?php esc_attr_e( 'Copy comic link', 'comic-calendar' ); ?>">
+					<span aria-hidden="true">🔗</span>
+				</button>
+				<div class="cc-copy-link-popover">
+					<span class="cc-share-feedback" data-cc-share-feedback role="status"></span>
+				</div>
+			</div>
+		<?php endif; ?>
+	</div>
+	<?php
+	return ob_get_clean();
 }
 
 function cc_lightbox_data( $id, $chronological = false ) {
