@@ -182,3 +182,52 @@ function cc_library_render() {
 add_shortcode( 'comic_gallery', function( $atts ) { return '<div class="cc-library">' . cc_library_gallery( $atts ) . '</div>'; } );
 add_shortcode( 'comic_latest', function() { return '<div class="cc-library">' . cc_library_latest() . '</div>'; } );
 add_shortcode( 'comic_editors_picks', function( $atts ) { return '<div class="cc-library">' . cc_library_gallery( array_merge( (array) $atts, array( 'featured' => '1' ) ) ) . '</div>'; } );
+
+/** Date-scoped calendar; every comic on a date remains accessible. */
+function cc_library_calendar() {
+    $year = absint( cc_library_param( 'cc_year', current_time( 'Y' ) ) );
+    $month = cc_library_param( 'cc_month' );
+    $monthly = preg_match( '/^\d{4}-(0[1-9]|1[0-2])$/', $month );
+    if ( $monthly ) $year = (int) substr( $month, 0, 4 );
+    if ( $year < 1900 || $year > 9998 ) { $year = (int) current_time( 'Y' ); $monthly = false; }
+    $start = $monthly ? (int) substr( $month, 5, 2 ) : 1;
+    $end = $monthly ? $start : 12;
+    $date = array( 'year' => $year );
+    if ( $monthly ) $date['month'] = $start;
+    $q = cc_library_query( array( 'posts_per_page' => -1, 'fields' => 'ids', 'date_query' => array( $date ) ) );
+    $map = array();
+    foreach ( $q->posts as $id ) $map[ get_the_date( 'Y-m-d', $id ) ][] = $id;
+    $today = current_time( 'Y-m-d' );
+    $dt = new DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $start ) );
+    $prev = $monthly ? array( 'cc_month' => $dt->modify( '-1 month' )->format( 'Y-m' ) ) : array( 'cc_year' => $year - 1 );
+    $next = $monthly ? array( 'cc_month' => $dt->modify( '+1 month' )->format( 'Y-m' ) ) : array( 'cc_year' => $year + 1 );
+    $html = '<nav class="cc-library-strip-nav" aria-label="Calendar navigation"><a href="' . esc_url( cc_library_url( 'calendar', $prev ) ) . '">← Previous</a><strong>' . esc_html( $monthly ? $dt->format( 'F Y' ) : $year ) . '</strong><a href="' . esc_url( cc_library_url( 'calendar', $next ) ) . '">Next →</a><a href="' . esc_url( cc_library_url( 'calendar', $monthly ? array( 'cc_year' => $year ) : array( 'cc_month' => sprintf( '%04d-%02d', $year, (int) current_time( 'm' ) ) ) ) ) . '">' . ( $monthly ? 'Annual view' : 'Monthly view' ) . '</a></nav>';
+    $html .= '<div class="cc-library-months' . ( $monthly ? ' cc-library-monthly' : '' ) . '">';
+    for ( $m = $start; $m <= $end; $m++ ) {
+        $d = new DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $m ) );
+        $offset = (int) $d->format( 'w' ); $days = (int) $d->format( 't' );
+        $html .= '<section class="cc-library-month"><h3>' . esc_html( $d->format( 'F' ) ) . '</h3><table><thead><tr>';
+        foreach ( array( 'S','M','T','W','T','F','S' ) as $day ) $html .= '<th scope="col">' . esc_html( $day ) . '</th>';
+        $html .= '</tr></thead><tbody>';
+        for ( $cell = 0; $cell < (int) ceil( ( $offset + $days ) / 7 ) * 7; $cell++ ) {
+            if ( 0 === $cell % 7 ) $html .= '<tr>';
+            $number = $cell - $offset + 1;
+            if ( $number < 1 || $number > $days ) $html .= '<td></td>';
+            else {
+                $key = sprintf( '%04d-%02d-%02d', $year, $m, $number );
+                $ids = isset( $map[ $key ] ) ? $map[ $key ] : array();
+                $class = ( $key === $today ? ' cc-library-today' : '' ) . ( $ids ? ' cc-library-published' : '' );
+                $html .= '<td class="' . esc_attr( $class ) . '">';
+                if ( $ids ) {
+                    foreach ( $ids as $index => $id ) $html .= '<a href="' . esc_url( cc_get_comic_pretty_url( $id ) ) . '" aria-label="' . esc_attr( $key . ': ' . get_the_title( $id ) ) . '">' . esc_html( $index ? '+' . $index : $number ) . ( '1' === get_post_meta( $id, 'cc_featured', true ) ? '<span aria-label="Editor’s Choice">★</span>' : '' ) . '</a>';
+                } elseif ( $key < $today && cc_library_options()['missed'] ) {
+                    $html .= '<span class="cc-missed-date" title="' . esc_attr( $key . ': No comic published' ) . '" aria-label="' . esc_attr( $key . ': No comic published' ) . '"><i class="cc-missed-face" aria-hidden="true"></i></span>';
+                } else $html .= '<span>' . esc_html( $number ) . '</span>';
+                $html .= '</td>';
+            }
+            if ( 6 === $cell % 7 ) $html .= '</tr>';
+        }
+        $html .= '</tbody></table></section>';
+    }
+    return $html . '</div>';
+}
