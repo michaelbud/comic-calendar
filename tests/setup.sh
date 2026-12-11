@@ -28,7 +28,7 @@ wp --path="$cc_wordpress" plugin activate comic-calendar
 CC_SEED_TEST_FIXTURES=1 wp --path="$cc_wordpress" eval-file tests/fixtures.php
 wp --path="$cc_wordpress" rewrite flush
 
-PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:3021 -t "$cc_wordpress" "$GITHUB_WORKSPACE/tests/router.php" > "$cc_test_root/server.log" 2>&1 &
+PHP_CLI_SERVER_WORKERS=6 php -d realpath_cache_size=0 -d opcache.enable_cli=0 -S 127.0.0.1:3021 -t "$cc_wordpress" "$GITHUB_WORKSPACE/tests/router.php" > "$cc_test_root/server.log" 2>&1 &
 for attempt in {1..15}; do
     if curl --fail --silent "$cc_base/comic-library/" -o /dev/null; then
         break

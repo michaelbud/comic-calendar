@@ -1,0 +1,30 @@
+# Changelog
+
+## 3.0
+
+### Library and editorial presentation
+
+- Added an opt-in library with bookmarkable Latest Comic, Gallery, and Calendar views.
+- Added Classic Comic Calendar, Monochrome Editorial and Custom colors with native color pickers, field resets, contrast warnings, a preview, and controls for artwork width and component spacing.
+- Added chronological navigation with deterministic ordering for identical timestamps and a refreshable Random Laugh link.
+- Preserved original artwork proportions, added responsive uncropped sizes, and improved calendar labels, date states and access to every comic published on the same day.
+
+### Discovery and engagement
+
+- Added paginated Gallery search through titles, contents, excerpts, captions, transcripts and public terms. Readers can combine filters and sorting and return to their prior Gallery results.
+- Added Comic Categories, Comic Tags, curated collections, dynamic Editor’s Picks, related comics and a timezone-aware From the Archives rotation.
+- Extended the existing widget and added reusable shortcodes for discovery and book promotion.
+- Added canonical sharing links and an enhanced artwork lightbox with keyboard navigation, touch gestures and focus restoration.
+- Added optional first-party reader appreciation with concurrent vote protection, Gallery favorites, reporting and confirmed resets.
+
+### Publishing and compatibility
+
+- Organized settings into seven sections. Added per-comic caption visibility, attribution, collection editing, artwork and caption list columns, filters and featured bulk actions.
+- Added private book entries and configurable editorial content sections.
+- Kept the display page, comic IDs, stored settings and widget instances. Preserved monthly and annual shortcodes, numeric and legacy routes, and social metadata behavior.
+- Added canonical and sitemap handling for public comics, indexing rules for filtered discovery, and integrations for Yoast SEO and Rank Math.
+- Added PHP and browser test workflows and guarded fixtures for disposable installations.
+
+## 2.5.2
+
+Production baseline synchronized in commit `88f5d986c74371b0945cc579279f50aa54ebe78b`. Includes the original display shortcode, monthly and annual calendars, starred comics, existing widget, numeric links and artwork lightbox.
