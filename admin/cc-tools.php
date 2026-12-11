@@ -444,7 +444,7 @@ function cc_tools_configure( $job, $automatic = false ) {
 			if ( ! $parts[0] || ! $term instanceof WP_Term ) {
 				throw new RuntimeException( __( 'Each term mapping must point to an existing term in the selected taxonomy.', 'comic-calendar' ) );
 			}
-			$config['term_map'][ $field ][ cc_tools_fold( $parts[0] ) ] = (int) $term->term_id;
+			$config['term_map'][ $field ][ cc_tools_fold( cc_tools_term_text( $parts[0] ) ) ] = (int) $term->term_id;
 		}
 	}
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reset staged rows for a new preview.

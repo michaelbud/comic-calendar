@@ -30,7 +30,7 @@ function cc_tools_export_dictionary() {
 				break;
 			}
 			foreach ( $terms as $term ) {
-				cc_tools_csv_row( $stream, array( $field, $term->term_id, $term->name, $term->slug, $term->description, $term->parent, count( cc_tools_objects( $term->term_id, $taxonomy ) ) ) );
+				cc_tools_csv_row( $stream, array( $field, $term->term_id, cc_tools_term_text( $term->name ), $term->slug, $term->description, $term->parent, count( cc_tools_objects( $term->term_id, $taxonomy ) ) ) );
 			}
 			$batch_count = count( $terms );
 			$offset     += $batch_count;

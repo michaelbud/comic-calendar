@@ -133,10 +133,11 @@ function cc_tools_stage( $file ) {
 }
 
 function cc_tools_term_lookup( $name, $taxonomy ) {
-	$terms = get_terms(
+	$display_name = cc_tools_term_text( $name );
+	$terms        = get_terms(
 		array(
 			'taxonomy'   => $taxonomy,
-			'name'       => $name,
+			'name'       => array_unique( array( $name, $display_name ) ),
 			'hide_empty' => false,
 		)
 	);
@@ -145,8 +146,8 @@ function cc_tools_term_lookup( $name, $taxonomy ) {
 	}
 	$matches = array();
 	foreach ( $terms as $term ) {
-		// Database collations may treat accents as equal.
-		if ( cc_tools_fold( $term->name ) === cc_tools_fold( $name ) ) {
+		// WordPress stores entities in term names. Compare the visible names while keeping accents distinct.
+		if ( cc_tools_fold( cc_tools_term_text( $term->name ) ) === cc_tools_fold( $display_name ) ) {
 			$matches[] = $term;
 		}
 	}
@@ -164,7 +165,7 @@ function cc_tools_term_lookup( $name, $taxonomy ) {
 }
 
 function cc_tools_term_key( $field, $name ) {
-	return hash( 'sha256', $field . ':' . cc_tools_fold( $name ) );
+	return hash( 'sha256', $field . ':' . cc_tools_fold( cc_tools_term_text( $name ) ) );
 }
 
 function cc_tools_tax_plan( $value, $field, $before, $settings ) {
@@ -190,7 +191,7 @@ function cc_tools_tax_plan( $value, $field, $before, $settings ) {
 			continue;
 		}
 		$seen[ $key ] = true;
-		$mapped       = $settings['term_map'][ $field ][ cc_tools_fold( $name ) ] ?? 0;
+		$mapped       = $settings['term_map'][ $field ][ cc_tools_fold( cc_tools_term_text( $name ) ) ] ?? $settings['term_map'][ $field ][ cc_tools_fold( $name ) ] ?? 0;
 		$term         = $mapped ? get_term( $mapped, $taxonomy ) : cc_tools_term_lookup( $name, $taxonomy );
 		if ( $term instanceof WP_Term ) {
 			$terms[] = (int) $term->term_id;
@@ -454,6 +455,12 @@ function cc_tools_apply_plan( $job, $row, $settings ) {
 				}
 				$insert = wp_insert_term( wp_slash( $name ), $taxonomy->name );
 				if ( is_wp_error( $insert ) ) {
+					// A concurrent WordPress edit may have created the term since the lookup.
+					$existing = 'term_exists' === $insert->get_error_code() ? cc_tools_term_lookup( $name, $taxonomy->name ) : null;
+					if ( $existing ) {
+						$value[] = (int) $existing->term_id;
+						continue;
+					}
 					throw new RuntimeException( $insert->get_error_message() );
 				}
 				$value[]                        = (int) $insert['term_id'];

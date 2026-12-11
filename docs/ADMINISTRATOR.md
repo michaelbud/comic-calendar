@@ -42,7 +42,7 @@ Publishers who want the specification’s suggested starter categories can enter
 ## Configure discovery
 
 - **Gallery** controls page size and default sort and displays optional dates, the result count and artwork enlargement. Turn off individual search and filter controls as needed. Readers can share filtered URLs.
-- **Calendar** selects the initial annual or monthly layout, the view switch, the missed-comic face and the calendar key.
+- **Calendar** controls the missed-comic face and the calendar key. The library shows a full year, with arrows to browse other years.
 - **Curated collections** require **Enable public curated collections** in Discovery. Create a collection under **Comics → Comic Collections**, enter its description, choose an optional cover and set visibility to Published when ready. The edit screen supplies its Gallery URL. Featured collections appear first in the index. To set a reading order, enter comma-separated comic IDs. Remaining assigned comics use reverse publication order.
 - **From the Archives** defaults to comics at least 90 days old and rotates daily using the site’s timezone. Change the age and cadence in Discovery, or restrict the pool by category slug, public collection slug or featured status.
 - **Related comics** use shared categories, tags and public collections. Set the heading, count, thumbnail display and date display under Comic display.

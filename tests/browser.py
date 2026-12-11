@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 from integration import BASE, LIBRARY, detail, wp
 
 GALLERY = LIBRARY + "?cc_view=gallery"
-CALENDAR = LIBRARY + "?cc_view=calendar&cc_month=2024-02"
+CALENDAR = LIBRARY + "?cc_view=calendar&cc_year=2024"
 SETTINGS = "/wp-admin/edit.php?post_type=cc_comic&page=cc-settings&tab="
 
 
@@ -147,18 +147,21 @@ def gallery_and_reader(page, ids):
     expect(eyebrow).to_have_attribute("aria-pressed", "false")
     expect(eyebrows).to_have_text(f"{initial_eyebrows:,}")
 
-    browser_open(page, CALENDAR + "&cc_selected=" + str(ids["leap_two"]))
+    browser_open(page, LIBRARY + "?cc_view=calendar&cc_month=2024-02&cc_calendar_mode=month&cc_selected=" + str(ids["leap_two"]))
     calendar = page.get_by_role("navigation", name="Calendar navigation")
-    expect(calendar.get_by_role("link", name="Previous month")).to_have_text("←")
-    expect(calendar.get_by_role("link", name="Next month")).to_have_text("→")
+    expect(calendar.get_by_role("link")).to_have_count(2)
+    expect(calendar.get_by_role("link", name="Previous year")).to_have_text("←")
+    expect(calendar.get_by_role("link", name="Next year")).to_have_text("→")
+    expect(calendar.locator(".cc-calendar-period")).to_have_text("2024")
     dates = page.locator(".cc-library-months")
+    expect(dates.locator(".cc-library-month")).to_have_count(12)
     starred = dates.get_by_role("link", name="February 29, 2024 — A Balanced Approach — Editor's Choice")
     expect(starred).to_have_text("★")
     expect(starred).to_have_attribute("aria-current", "page")
     expect(dates.get_by_role("link", name="February 29, 2024 — The Leap Day Ledger")).to_have_text("29")
-    calendar.get_by_role("link", name="Annual view").click()
-    expect(calendar.get_by_role("link", name="Previous year")).to_have_text("←")
-    expect(calendar.get_by_role("link", name="Next year")).to_have_text("→")
+    calendar.get_by_role("link", name="Previous year").click()
+    expect(calendar.locator(".cc-calendar-period")).to_have_text("2023")
+    calendar.get_by_role("link", name="Next year").click()
     expect(starred).to_have_text("★")
 
     for width in (1280, 800, 500, 375, 320):

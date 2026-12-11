@@ -57,15 +57,6 @@ function cc_settings_fields() {
 			'filter_year'       => array( 'checkbox', __( 'Show publication year filter', 'comic-calendar' ) ),
 		),
 		'calendar'  => array(
-			'calendar_mode'   => array(
-				'select',
-				__( 'Default calendar layout', 'comic-calendar' ),
-				array(
-					'year'  => __( 'Annual', 'comic-calendar' ),
-					'month' => __( 'Monthly', 'comic-calendar' ),
-				),
-			),
-			'calendar_switch' => array( 'checkbox', __( 'Allow readers to switch between annual and monthly layouts', 'comic-calendar' ) ),
 			'missed'          => array( 'checkbox', __( 'Show the missed-comic face on past dates', 'comic-calendar' ) ),
 			'calendar_legend' => array( 'checkbox', __( 'Show the calendar key', 'comic-calendar' ) ),
 		),

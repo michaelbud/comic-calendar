@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Comic Calendar
  * Description: An editorial cartoon library with searchable galleries, publishing tools, and monthly and annual calendars.
- * Version: 3.0.2
+ * Version: 3.0.3
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Michael Bud

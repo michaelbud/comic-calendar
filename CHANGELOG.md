@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.3
+
+- Fixed CSV imports of categories and tags containing ampersands by matching their readable and WordPress-stored forms.
+- Made the library Calendar year-only and kept older library month links working for the corresponding year.
+
 ## 3.0.2
 
 - Simplified CSV imports to one approval after the preview, including the creation of new terms.

@@ -35,8 +35,6 @@ function cc_library_defaults() {
 		'filter_tag'          => 1,
 		'filter_collection'   => 1,
 		'filter_year'         => 1,
-		'calendar_mode'       => 'year',
-		'calendar_switch'     => 1,
 		'missed'              => 1,
 		'calendar_legend'     => 0,
 		'show_title'          => 1,

@@ -192,11 +192,15 @@ function cc_tools_fingerprint( WP_Post $comic, $state ) {
 	return hash( 'sha256', wp_json_encode( array( $comic->ID, get_post_thumbnail_id( $comic->ID ), $state ) ) );
 }
 
+function cc_tools_term_text( $name ) {
+	return html_entity_decode( $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+}
+
 function cc_tools_term_names( $ids, $taxonomy ) {
 	$names = array();
 	foreach ( $ids as $id ) {
 		$term    = get_term( $id, $taxonomy );
-		$names[] = $term instanceof WP_Term ? $term->name : '#' . $id;
+		$names[] = $term instanceof WP_Term ? cc_tools_term_text( $term->name ) : '#' . $id;
 	}
 	return $names;
 }

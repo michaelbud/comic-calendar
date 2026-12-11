@@ -1,6 +1,6 @@
 <?php
 /**
- * Monthly and annual calendars for the library and legacy shortcodes.
+ * The annual library Calendar and shared grids for legacy shortcodes.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -46,59 +46,32 @@ function cc_calendar_legend() {
 }
 
 function cc_library_calendar( $base = '' ) {
-	$options     = cc_library_options();
-	$now         = current_datetime();
-	$month       = cc_calendar_month( cc_library_param( 'cc_month' ) );
-	$year        = cc_calendar_year( cc_library_param( 'cc_year' ), $now->format( 'Y' ) );
-	$mode        = cc_library_param( 'cc_calendar_mode', $month ? 'month' : $options['calendar_mode'] );
-	$monthly     = 'month' === $mode;
 	$selected_id = absint( cc_library_param( 'cc_selected' ) );
 	if ( ! cc_library_public( $selected_id ) ) {
 		$selected_id = 0;
 	}
 
-	$month     = $month ?: cc_calendar_month( sprintf( '%04d-%s', $year, $now->format( 'm' ) ) );
-	$year      = $monthly ? (int) $month->format( 'Y' ) : $year;
-	$start     = $monthly ? (int) $month->format( 'n' ) : 1;
-	$end       = $monthly ? $start : 12;
-	$dates     = cc_calendar_posts_by_day( $year, $monthly ? $start : 0 );
-	$keep      = $selected_id ? array( 'cc_selected' => $selected_id ) : array();
-	$prev      = $monthly ? $month->modify( '-1 month' ) : null;
-	$next      = $monthly ? $month->modify( '+1 month' ) : null;
-	$prev_args = $monthly ? array( 'cc_month' => $prev->format( 'Y-m' ) ) : array(
-		'cc_year'          => $year - 1,
-		'cc_calendar_mode' => 'year',
-	);
-	$next_args = $monthly ? array( 'cc_month' => $next->format( 'Y-m' ) ) : array(
-		'cc_year'          => $year + 1,
-		'cc_calendar_mode' => 'year',
-	);
-	$prev_url  = $year > 1900 || ( $monthly && $start > 1 ) ? cc_library_url( 'calendar', $keep + $prev_args, $base ) : '';
-	$next_url  = $year < 9999 || ( $monthly && $start < 12 ) ? cc_library_url( 'calendar', $keep + $next_args, $base ) : '';
-	$switch    = $monthly
-		? array(
-			'cc_year'          => $year,
-			'cc_calendar_mode' => 'year',
-		)
-		: array( 'cc_month' => sprintf( '%04d-%s', $year, $now->format( 'm' ) ) );
+	$current_year = current_datetime()->format( 'Y' );
+	$default_year = $selected_id ? cc_calendar_year( get_post_time( 'Y', false, $selected_id ), $current_year ) : $current_year;
+	$month        = cc_calendar_month( cc_library_param( 'cc_month' ) );
+	$year         = cc_calendar_year( cc_library_param( 'cc_year' ), $month ? $month->format( 'Y' ) : $default_year );
+	$dates        = cc_calendar_posts_by_day( $year );
+	$keep         = $selected_id ? array( 'cc_selected' => $selected_id ) : array();
+	$prev_url     = $year > 1900 ? cc_library_url( 'calendar', $keep + array( 'cc_year' => $year - 1 ), $base ) : '';
+	$next_url     = $year < 9999 ? cc_library_url( 'calendar', $keep + array( 'cc_year' => $year + 1 ), $base ) : '';
 
 	ob_start();
 	?>
 	<section class="cc-library-calendar">
 		<h2><?php echo esc_html( cc_get_calendar_title() ); ?></h2>
-		<nav class="cc-library-strip-nav cc-calendar-navigation" aria-label="<?php esc_attr_e( 'Calendar navigation', 'comic-calendar' ); ?>">
-			<div class="cc-calendar-pagination">
-				<?php echo cc_calendar_pager_link( $prev_url, $monthly ? __( 'Previous month', 'comic-calendar' ) : __( 'Previous year', 'comic-calendar' ), is_rtl() ? '→' : '←' ); ?>
-				<strong class="cc-calendar-period"><?php echo esc_html( $monthly ? wp_date( 'F Y', $month->getTimestamp() ) : $year ); ?></strong>
-				<?php echo cc_calendar_pager_link( $next_url, $monthly ? __( 'Next month', 'comic-calendar' ) : __( 'Next year', 'comic-calendar' ), is_rtl() ? '←' : '→' ); ?>
-			</div>
-			<?php if ( $options['calendar_switch'] ) : ?>
-				<a class="cc-calendar-mode" href="<?php echo esc_url( cc_library_url( 'calendar', $keep + $switch, $base ) ); ?>"><?php echo esc_html( $monthly ? __( 'Annual view', 'comic-calendar' ) : __( 'Monthly view', 'comic-calendar' ) ); ?></a>
-			<?php endif; ?>
+		<nav class="cc-library-strip-nav cc-calendar-pagination" aria-label="<?php esc_attr_e( 'Calendar navigation', 'comic-calendar' ); ?>">
+			<?php echo cc_calendar_pager_link( $prev_url, __( 'Previous year', 'comic-calendar' ), is_rtl() ? '→' : '←' ); ?>
+			<strong class="cc-calendar-period"><?php echo esc_html( $year ); ?></strong>
+			<?php echo cc_calendar_pager_link( $next_url, __( 'Next year', 'comic-calendar' ), is_rtl() ? '←' : '→' ); ?>
 		</nav>
 		<?php echo cc_calendar_legend(); ?>
-		<div class="cc-library-months<?php echo $monthly ? ' cc-library-monthly' : ''; ?>">
-			<?php for ( $number = $start; $number <= $end; ++$number ) : ?>
+		<div class="cc-library-months">
+			<?php for ( $number = 1; $number <= 12; ++$number ) : ?>
 				<?php echo cc_calendar_month_grid( $year, $number, $dates, $selected_id, 'library' ); ?>
 			<?php endfor; ?>
 		</div>

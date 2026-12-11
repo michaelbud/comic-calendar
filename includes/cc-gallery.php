@@ -98,7 +98,7 @@ function cc_gallery_other_args( $scope ) {
 		}
 	}
 	if ( $scope ) {
-		foreach ( array( 'cc_view', 'cc_month', 'cc_year', 'cc_calendar_mode', 'cc_selected', 'comic', 'cc_comic_id', 'cc_from_gallery' ) as $key ) {
+		foreach ( array( 'cc_view', 'cc_month', 'cc_year', 'cc_selected', 'comic', 'cc_comic_id', 'cc_from_gallery' ) as $key ) {
 			$value = cc_library_param( $key );
 			if ( '' !== $value ) {
 				$args[ $key ] = $value;

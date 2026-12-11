@@ -1,6 +1,7 @@
 """Editorial Tools end-to-end checks on a disposable WordPress installation."""
 
 import csv
+from html import unescape
 import io
 import json
 import os
@@ -255,7 +256,29 @@ def run(page, ids):
     assert terms(comic, "cc_tag") == original_tags
     print("PASS CSV to preview to one approval with 300 new terms, and rollback")
 
+    ampersand_terms(page, comic, draft)
     taxonomy_management(page, comic, draft)
+
+
+def ampersand_terms(page, comic, draft):
+    original_tags = terms(comic, "cc_tag")
+    original_categories = terms(comic, "cc_category")
+    tag_export = csv_bytes(
+        ["comic_id", "categories", "tags"],
+        [[comic, "Tools Finance & Accounting", "Tools Audit & Tax"],
+         [draft, "Tools Finance &amp; Accounting", "Tools Audit & Tax | Tools Audit &amp; Tax"]],
+    )
+    upload(page, tag_export)
+    confirm(page)
+    expect(page.get_by_text("Updated · 2", exact=True)).to_be_visible()
+    expect(page.get_by_text("Taxonomy terms created · 2", exact=True)).to_be_visible()
+    for identifier in (comic, draft):
+        assert "Tools Finance & Accounting" in {unescape(name) for name in terms(identifier, "cc_category")}
+        assert "Tools Audit & Tax" in {unescape(name) for name in terms(identifier, "cc_tag")}
+    rollback(page)
+    assert terms(comic, "cc_category") == original_categories
+    assert terms(comic, "cc_tag") == original_tags
+    print("PASS raw and encoded ampersands reuse taxonomy terms across comics")
 
 
 def taxonomy_management(page, comic, draft):

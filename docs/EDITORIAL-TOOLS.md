@@ -32,7 +32,7 @@ Use **Taxonomy Management → Download taxonomy dictionary CSV** to share approv
 
 CSV is UTF-8 with a BOM for Excel. Fields containing commas, line breaks or quotation marks use standard CSV quoting. Keep the ID column as whole numbers. Other identifiers and dates can be treated as text when importing into a spreadsheet. Formula-like values receive a leading apostrophe on export. An existing leading apostrophe is doubled. Comic Calendar removes this protection when it imports the CSV, so preserve these prefixes if your spreadsheet displays or rewrites them.
 
-Taxonomy values have the form `Accounting & Finance | Puns & Wordplay`. Escape a literal pipe as `\|` and a literal backslash as `\\`. Names are matched without regard to case and spacing. Exact existing slugs are also accepted. The tools flag possible duplicates such as acronyms without merging them.
+Taxonomy values have the form `Accounting & Finance | Puns & Wordplay`. Escape a literal pipe as `\|` and a literal backslash as `\\`. Names are matched without regard to case and spacing. The CSV can use either `Accounting & Finance` or `Accounting &amp; Finance` for the same term. Exact existing slugs are also accepted. The tools flag possible duplicates such as acronyms without merging them.
 
 ## Import
 

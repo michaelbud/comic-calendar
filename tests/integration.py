@@ -126,7 +126,9 @@ def browsing(ids):
     assert curated.index("A Balanced Approach") < curated.index("The Leap Day Ledger")
     html(LIBRARY + "?cc_view=gallery&cc_category=deadline-department&cc_sort=oldest&cc_filter_year=2024", "Showing 1–2 of 2 comics")
     html(LIBRARY + "?cc_view=gallery&cc_gallery_page=30", "No comics match", "Previous page")
-    html(LIBRARY + "?cc_view=calendar&cc_month=2024-02", "The Leap Day Ledger", "A Balanced Approach", "Calendar key")
+    annual = html(LIBRARY + "?cc_view=calendar&cc_month=2024-02&cc_calendar_mode=month", "The Leap Day Ledger", "A Balanced Approach", "Calendar key")
+    assert annual.count('class="cc-library-month"') == 12
+    html(LIBRARY + "?cc_view=calendar&cc_selected=" + str(ids["leap_two"]), 'class="cc-calendar-period">2024</strong>', "cc-library-selected")
     html(LIBRARY + "?cc_view=calendar&cc_year=1901", "January", "December")
     html(LIBRARY + "?cc_view=calendar&cc_month=2020-05", "May", "No comic published")
     assert 'class="cc-missed-date"' not in html(LIBRARY + "?cc_view=calendar&cc_year=2999")
