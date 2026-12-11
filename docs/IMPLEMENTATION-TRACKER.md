@@ -14,7 +14,7 @@ The branch started at `00d176a`, nine development commits above the 2.5.2 releas
 
 ## Milestones
 
-**Implemented** means code is present. **Runtime sampled** records a targeted functional check. **Partial**, **incomplete** and **blocked** work remains open. The final test report will carry the release verification status.
+Each tested row records the verification performed on the disposable sites. Publisher staging checks and approval remain open. [Verification coverage](TESTING.md)
 
 ### Editorial Library Foundation
 
@@ -22,9 +22,9 @@ The branch started at `00d176a`, nine development commits above the 2.5.2 releas
 
 | Issue | Spec sections | Status | Verification or next work |
 | --- | --- | --- | --- |
-| [Preserve 2.5.2 data, legacy routes and calendar behavior (#19)](https://github.com/michaelbud/comic-calendar/issues/19) | 1–3, 5, 8, 24, 27 | Runtime sampled | In-place 2.5.2 file upgrade, saved widget options, numeric URLs, both legacy modes and restricted-ID 404s checked on the modern stack. Full rollback and minimum-version pass pending. |
-| [Complete appearance presets and calendar state accessibility (#20)](https://github.com/michaelbud/comic-calendar/issues/20) | 3–4, 8, 23 | Implemented | Presets, color validation, reset controls, preview and state labels are wired. Browser and contrast verification pending. |
-| [Complete the integrated reader and searchable Gallery (#21)](https://github.com/michaelbud/comic-calendar/issues/21) | 5–11, 21–23 | Runtime sampled | Integrated views, multi-field search, pagination and separate shortcode namespaces checked with fixtures. Full view/history and edge-case coverage pending. |
+| [Preserve 2.5.2 data, legacy routes and calendar behavior (#19)](https://github.com/michaelbud/comic-calendar/issues/19) | 1–3, 5, 8, 24, 27 | Tested | Fresh and upgraded WordPress, both legacy views, restricted URLs, same saved widget and rollback exercised. |
+| [Complete appearance presets and calendar state accessibility (#20)](https://github.com/michaelbud/comic-calendar/issues/20) | 3–4, 8, 23 | Tested | Classic, Monochrome and Custom palettes, native pickers, resets, contrast warnings and calendar state labels verified. |
+| [Complete the integrated reader and searchable Gallery (#21)](https://github.com/michaelbud/comic-calendar/issues/21) | 5–11, 21–23 | Tested | Three views, chronological boundaries, multi-field search, URL history, pagination and independent shortcodes verified. |
 
 ### Content Discovery
 
@@ -32,9 +32,9 @@ The branch started at `00d176a`, nine development commits above the 2.5.2 releas
 
 | Issue | Spec sections | Status | Verification or next work |
 | --- | --- | --- | --- |
-| [Add public and hidden curated collections (#22)](https://github.com/michaelbud/comic-calendar/issues/22) | 7, 9, 12, 18, 21, 24 | Runtime sampled | Published filtered route and hidden route rejection checked. Verify visibility changes, admin editing and cache propagation. |
-| [Add archive rotation and related comic recommendations (#23)](https://github.com/michaelbud/comic-calendar/issues/23) | 13, 15, 21–22, 25 | Implemented | Site-local selection window, configurable restrictions and term-based related grid are wired. Run seeded and cached-page checks. |
-| [Extend widget modes and provide discovery shortcodes (#24)](https://github.com/michaelbud/comic-calendar/issues/24) | 16–17, 21–23 | Partial | Existing widget preserved and discovery modes wired. Finish sharing and lightbox, then exercise shortcode and widget variants. |
+| [Add public and hidden curated collections (#22)](https://github.com/michaelbud/comic-calendar/issues/22) | 7, 9, 12, 18, 21, 24 | Tested | Published and hidden routes, curated order, search visibility and collection sitemap exercised. |
+| [Add archive rotation and related comic recommendations (#23)](https://github.com/michaelbud/comic-calendar/issues/23) | 13, 15, 21–22, 25 | Tested | Archive eligibility, stable window, DST, hidden restriction and related sections verified. |
+| [Extend widget modes and provide discovery shortcodes (#24)](https://github.com/michaelbud/comic-calendar/issues/24) | 16–17, 21–23 | Tested | Saved widget settings, discovery shortcodes, share links, focus restoration, arrow navigation and touch swipe exercised. |
 
 ### Reader Engagement
 
@@ -42,8 +42,8 @@ The branch started at `00d176a`, nine development commits above the 2.5.2 releas
 
 | Issue | Spec sections | Status | Verification or next work |
 | --- | --- | --- | --- |
-| [Implement anonymous appreciation, favorites and reporting (#25)](https://github.com/michaelbud/comic-calendar/issues/25) | 14, 19, 25–27 | Incomplete | Implement anonymous appreciation storage, rate limits, reporting and favorites controls. |
-| [Add optional book and editorial content sections (#26)](https://github.com/michaelbud/comic-calendar/issues/26) | 19–22, 26 | Incomplete | Implement books and render configured editorial sections. |
+| [Implement anonymous appreciation, favorites and reporting (#25)](https://github.com/michaelbud/comic-calendar/issues/25) | 14, 19, 25–27 | Tested | Concurrent and duplicate votes, origin and session checks, rate limit, favorites sort, reporting and confirmed reset verified. |
+| [Add optional book and editorial content sections (#26)](https://github.com/michaelbud/comic-calendar/issues/26) | 19–22, 26 | Tested | Multiple books, the book shortcode, ordered display and editorial footer verified against fixtures. |
 
 ### Administration and Publishing Workflow
 
@@ -51,7 +51,7 @@ The branch started at `00d176a`, nine development commits above the 2.5.2 releas
 
 | Issue | Spec sections | Status | Verification or next work |
 | --- | --- | --- | --- |
-| [Organize settings and complete comic management (#27)](https://github.com/michaelbud/comic-calendar/issues/27) | 4, 10–12, 18–19, 26–27 | Partial | Settings tabs and appearance media fields are wired. Finish comic list filters, metadata and bulk workflow. |
+| [Organize settings and complete comic management (#27)](https://github.com/michaelbud/comic-calendar/issues/27) | 4, 10–12, 18–19, 26–27 | Tested | Settings saves, media-oriented fields, featured bulk edits and contributor post-level authorization exercised. |
 
 ### Security, SEO, Accessibility and Performance
 
@@ -59,8 +59,8 @@ The branch started at `00d176a`, nine development commits above the 2.5.2 releas
 
 | Issue | Spec sections | Status | Verification or next work |
 | --- | --- | --- | --- |
-| [Verify canonical URLs, social previews and indexability (#28)](https://github.com/michaelbud/comic-calendar/issues/28) | 16, 24, 26–28 | Partial | Core numeric and standalone URL behavior retained. Complete canonical, filtered robots and third-party SEO integrations. |
-| [Check WCAG, search scale, caching and administrative security (#29)](https://github.com/michaelbud/comic-calendar/issues/29) | 3–4, 23, 25–28 | Partial | Public-query limits and date-scoped calendars implemented. Test caching, responsive behavior, accessibility, large fixtures and coding standards. |
+| [Verify canonical URLs, social previews and indexability (#28)](https://github.com/michaelbud/comic-calendar/issues/28) | 16, 24, 26–28 | Tested | Core, Yoast SEO and Rank Math canonicals and metadata checked. Numeric and restricted sitemap entries verified. |
+| [Check WCAG, search scale, caching and administrative security (#29)](https://github.com/michaelbud/comic-calendar/issues/29) | 3–4, 23, 25–28 | Tested within scope | Passed axe and responsive checks, WordPress coding standards, WP Super Cache withdrawal and a 2,500-comic smoke test. Manual assistive technology and Fox Magazine remain staging checks. |
 
 ### Regression Testing, Documentation and Release Packaging
 
@@ -68,6 +68,6 @@ The branch started at `00d176a`, nine development commits above the 2.5.2 releas
 
 | Issue | Spec sections | Status | Verification or next work |
 | --- | --- | --- | --- |
-| [Build repeatable WordPress integration and browser suites (#30)](https://github.com/michaelbud/comic-calendar/issues/30) | 26–29, 31 | Partial | Installed WordPress 7.2, PHP 8.4 and MariaDB locally and ran a targeted HTTP smoke test. Add repeatable integration, browser and CI coverage. |
-| [Prepare documentation, screenshots and a release-candidate ZIP (#31)](https://github.com/michaelbud/comic-calendar/issues/31) | 27–31 | Incomplete | Prepare admin and release documents, screenshots and package after verification. |
+| [Build repeatable WordPress integration and browser suites (#30)](https://github.com/michaelbud/comic-calendar/issues/30) | 26–29, 31 | Tested | Local WordPress 5.8/PHP 7.4 and WordPress 7.2/PHP 8.4 suites passed. CI runs the same workflows from the branch. |
+| [Prepare documentation, screenshots and a release-candidate ZIP (#31)](https://github.com/michaelbud/comic-calendar/issues/31) | 27–31 | Candidate prepared | Documentation and screenshots are checked in. The release ZIP is generated from the candidate revision. Michael Bud’s review remains pending. |
 

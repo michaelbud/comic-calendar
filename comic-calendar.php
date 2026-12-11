@@ -1,8 +1,10 @@
 <?php
 /**
  * Plugin Name: Comic Calendar
- * Description: A flexible comic management system. Create comics, display them on a calendar, and ensure perfect SEO for every strip.
- * Version: 2.5.2
+ * Description: An editorial cartoon library with searchable galleries, publishing tools, and monthly and annual calendars.
+ * Version: 3.0.0
+ * Requires at least: 5.8
+ * Requires PHP: 7.4
  * Author: Michael Bud
  * Text Domain: comic-calendar
  * License: GPL3

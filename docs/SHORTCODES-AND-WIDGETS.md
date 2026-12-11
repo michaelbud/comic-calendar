@@ -10,7 +10,7 @@
 | `[comic_calendar view="year"]` | The legacy annual layout with twelve months and year paging. |
 | `[comic_latest]` | The newest public comic with chronological navigation and enabled reader features. |
 
-Choose the primary display page under **Comics → Settings**. Individual comics link to that page’s original numeric URL. Sites with plain permalinks use the corresponding query URL.
+Choose the primary display page under **Comics → Settings**. Individual comics link to that page’s original numeric URL. Sites with plain permalinks use `?page_id=PAGE_ID&cc_comic_id=COMIC_ID`. The display page also accepts legacy `?comic=COMIC_ID`, monthly `?cc_month=YYYY-MM`, and annual `?cc_year=YYYY` links.
 
 ## Galleries and collections
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | WordPress 7.2, PHP 8.4.27, MariaDB 10.11 | In-place 2.5.2 upgrade and current HTTP integration suite |
 | WordPress 5.8, PHP 7.4.33, MariaDB 10.11 | Fresh install and current HTTP integration suite |
-| Chromium 156 | Keyboard and touch lightbox, Gallery history, responsive images and layouts, settings and reader interaction |
+| Chromium 156 | Keyboard and touch lightbox, Gallery history, responsive images and layouts at 320–1,440 pixels, settings and reader interaction |
 | Yoast SEO 29.0 and Rank Math 1.0.284 | Comic canonicals and single Open Graph and Twitter metadata sets, Gallery noindex, and collection metadata |
 | WP Super Cache 3.1.7 | Cached comic and library responses, uncached rotation and appreciation, and invalidation when a published comic became password-protected |
 
@@ -19,6 +19,7 @@ The PHP syntax suite runs against both PHP versions. JavaScript syntax is checke
 - Gallery search across title, caption, transcript, body, excerpt and terms. Checks combine filters, ordering and paging, preserve multiple shortcode URL states, verify curated reading order, and reject hidden collections and restricted comics.
 - Archive options, related comics, book promotion and editorial content. An archive day spanning the spring daylight saving change lasts 23 hours in the tested WordPress timezone.
 - Public vote visibility, same-browser duplicates, six parallel votes, cross-origin requests, requests without a session, rate caps, current favorite totals and Gallery favorites ordering.
+- Browser checks exercised native color pickers and resets, contrast warnings, WordPress Screen Options-compatible list columns, featured bulk changes, a contributor's comic-level AJAX permission, and the confirmed appreciation reset.
 - Correct MIME type and canonical links in previews, filtered robots directives, native comic sitemaps and the native curated-collection sitemap.
 - With 2,500 generated comics, the Gallery returned one 24-item page and the monthly query returned only its 28 requested dates. The fixture script removed its generated comics after the run.
 
@@ -45,6 +46,8 @@ bash scripts/package.sh /path/to/comic-calendar.zip
 ```
 
 The CI workflow creates disposable databases and reruns upgrade and HTTP checks at the minimum and current versions. It runs Chromium and coding standards on the current stack and creates a ZIP artifact after verification.
+
+The three browsing views and all three appearance palettes were captured on the Twenty Twenty-Four theme. [Screenshot index](screenshots/README.md)
 
 ## Checks for publisher staging
 

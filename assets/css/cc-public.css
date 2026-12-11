@@ -348,7 +348,7 @@ body.cc-lightbox-open { overflow:hidden; }
 .cc-library-month .cc-library-today { outline:2px solid var(--cc-today-bg,#2d6a0a); outline-offset:-2px; background:var(--cc-today-bg,#2d6a0a); color:var(--cc-today-text,#fff); }
 .cc-library-month .cc-library-today a { text-decoration:underline; background:var(--cc-today-bg,#2d6a0a); color:var(--cc-today-text,#fff); }
 .cc-library-month .cc-missed-date { display:flex; justify-content:center; }
-.cc-library-month .cc-missed-face { width:14px; height:14px; display:block; background:var(--cc-missed,#aaa); mask:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='black' stroke-width='5'/%3E%3Cpath d='M19 22l10 10m0-10L19 32m16-10l10 10m0-10L35 32' fill='none' stroke='black' stroke-width='5'/%3E%3Cellipse cx='32' cy='44' rx='8' ry='5.5' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E"); }
+.cc-library-month .cc-missed-face,.cc-library .cc-calendar-legend .cc-missed-face { width:14px; height:14px; display:block; background:var(--cc-missed,#aaa); mask:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='black' stroke-width='5'/%3E%3Cpath d='M19 22l10 10m0-10L19 32m16-10l10 10m0-10L35 32' fill='none' stroke='black' stroke-width='5'/%3E%3Cellipse cx='32' cy='44' rx='8' ry='5.5' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E"); }
 @media (max-width:800px) { .cc-library-months:not(.cc-library-monthly) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:620px) { .cc-library-grid,.cc-library-months:not(.cc-library-monthly) { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:420px) { .cc-library-grid,.cc-library-months:not(.cc-library-monthly) { grid-template-columns:minmax(0,1fr); } }
@@ -468,7 +468,7 @@ body.cc-lightbox-open { overflow:hidden; }
     gap: .3em;
 }
 .cc-library .cc-library-filters input[type="search"] {
-    width: min(20rem, 100%);
+    width: min(22rem, 100%);
 }
 .cc-library .cc-library-filters :is(input, select, button),
 .cc-library .cc-library-tabs a {
@@ -736,4 +736,15 @@ body.cc-lightbox-open { overflow:hidden; }
         justify-self: end;
         padding-block: .35em;
     }
+}
+
+.cc-library .cc-library-gallery .cc-library-tile img,
+.cc-library .cc-discovery-section .cc-library-tile img {
+    width: auto;
+    max-height: 23rem;
+}
+
+.cc-library .cc-books .cc-library-tile img {
+    width: auto;
+    max-height: 15rem;
 }

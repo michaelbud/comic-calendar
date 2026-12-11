@@ -277,7 +277,7 @@ function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts ) {
 		<?php endforeach; ?>
 		<?php if ( $options['filter_search'] ) : ?>
 			<label class="cc-gallery-search"><?php esc_html_e( 'Search', 'comic-calendar' ); ?>
-				<input type="search" maxlength="200" name="<?php echo esc_attr( cc_gallery_key( $scope, 'search' ) ); ?>" value="<?php echo esc_attr( $state['search'] ); ?>" placeholder="<?php esc_attr_e( 'Search comics, captions and topics…', 'comic-calendar' ); ?>">
+				<input type="search" maxlength="200" name="<?php echo esc_attr( cc_gallery_key( $scope, 'search' ) ); ?>" value="<?php echo esc_attr( $state['search'] ); ?>" placeholder="<?php esc_attr_e( 'Search comics, captions and topics...', 'comic-calendar' ); ?>">
 			</label>
 		<?php endif; ?>
 		<?php
