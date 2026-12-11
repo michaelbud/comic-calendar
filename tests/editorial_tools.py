@@ -254,8 +254,10 @@ def taxonomy_management(page, comic, draft):
     page.get_by_role("button", name="Preview taxonomy changes").click()
     expect(page.get_by_role("heading", name="Taxonomy preview · Add assignments")).to_be_visible()
     assert not terms(draft, "cc_category")
-    page.get_by_label("Apply the taxonomy changes shown above.").check()
-    page.get_by_role("button", name="Apply taxonomy changes").click()
+    approval = page.get_by_label("Apply the taxonomy changes shown above.")
+    approval.press("Space")
+    expect(approval).to_be_checked()
+    page.get_by_role("button", name="Apply taxonomy changes").press("Enter")
     assert terms(draft, "cc_category") == {original["name"]}
 
     page.locator(f'[name="terms[]"][value="{original["term_id"]}"]').check()
@@ -263,8 +265,10 @@ def taxonomy_management(page, comic, draft):
     page.locator('[name="target"]').fill(str(destination["term_id"]))
     page.get_by_role("button", name="Preview taxonomy changes").click()
     expect(page.get_by_role("heading", name="Taxonomy preview · Merge terms")).to_be_visible()
-    page.get_by_label("Apply the taxonomy changes shown above.").check()
-    page.get_by_role("button", name="Apply taxonomy changes").click()
+    approval = page.get_by_label("Apply the taxonomy changes shown above.")
+    approval.press("Space")
+    expect(approval).to_be_checked()
+    page.get_by_role("button", name="Apply taxonomy changes").press("Enter")
     assert terms(comic, "cc_category") == {destination["name"]}
     assert terms(draft, "cc_category") == {destination["name"]}
 
