@@ -1,5 +1,11 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) exit;
+/**
+ * Comic URLs and shared public queries.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 function cc_get_page_id() {
     return (int) get_option( 'cc_comic_page_id', 0 );
@@ -7,94 +13,194 @@ function cc_get_page_id() {
 
 function cc_get_page_url() {
     $id = cc_get_page_id();
-    return $id ? get_permalink( $id ) : home_url('/');
+    return ( $id ? get_permalink( $id ) : false ) ?: home_url( '/' );
 }
 
 function cc_get_calendar_title() {
-    $title = get_option( 'cc_calendar_title', 'COMIC CALENDAR' );
-    return $title !== '' ? $title : 'COMIC CALENDAR';
+    return get_option( 'cc_calendar_title', '' ) ?: __( 'COMIC CALENDAR', 'comic-calendar' );
 }
 
 function cc_get_comic_pretty_url( $comic_id, $base_url = null ) {
+    $id = absint( $comic_id );
+    if ( ! $base_url && ! cc_get_page_id() ) {
+        return get_permalink( $id );
+    }
+
     $base = $base_url ?: cc_get_page_url();
-    return trailingslashit( trailingslashit( $base ) . intval( $comic_id ) );
+    if ( ! get_option( 'permalink_structure' ) || wp_parse_url( $base, PHP_URL_QUERY ) ) {
+        return add_query_arg( 'cc_comic_id', $id, $base );
+    }
+
+    return trailingslashit( trailingslashit( $base ) . $id );
+}
+
+/** Return -1 for an explicitly invalid ID, and 0 when no ID was requested. */
+function cc_library_explicit_id() {
+    $query_id = get_query_var( 'cc_comic_id', null );
+    $raw      = $query_id;
+    if ( null === $raw ) {
+        foreach ( array( 'cc_comic_id', 'comic' ) as $key ) {
+            if ( isset( $_GET[ $key ] ) ) {
+                $raw = wp_unslash( $_GET[ $key ] );
+                break;
+            }
+        }
+    }
+    if ( null === $raw ) {
+        return 0;
+    }
+    if ( ( ! is_string( $raw ) && ! is_int( $raw ) ) || ! ctype_digit( (string) $raw ) ) {
+        return -1;
+    }
+    $digits = ltrim( (string) $raw, '0' );
+    $id     = (int) $digits;
+    return $id > 0 && (string) $id === $digits ? $id : -1;
+}
+
+function cc_library_param( $key, $default = '' ) {
+    return isset( $_GET[ $key ] ) && is_string( $_GET[ $key ] )
+        ? sanitize_text_field( wp_unslash( $_GET[ $key ] ) )
+        : $default;
+}
+
+function cc_library_public( $id ) {
+    if ( (int) $id <= 0 ) {
+        return false;
+    }
+    $post = get_post( $id );
+    return $post && 'cc_comic' === $post->post_type && 'publish' === $post->post_status && '' === $post->post_password;
+}
+
+function cc_library_query( $args = array() ) {
+    return new WP_Query(
+        array_merge(
+            array(
+                'posts_per_page'      => 1,
+                'no_found_rows'       => true,
+                'ignore_sticky_posts' => true,
+                'orderby'             => array( 'date' => 'DESC', 'ID' => 'DESC' ),
+            ),
+            $args,
+            array(
+                'post_type'    => 'cc_comic',
+                'post_status'  => 'publish',
+                'has_password' => false,
+            )
+        )
+    );
+}
+
+function cc_library_ids( $args = array() ) {
+    return cc_library_query( array_merge( $args, array( 'fields' => 'ids' ) ) )->posts;
 }
 
 function cc_resolve_current_comic_id() {
     $explicit = cc_library_explicit_id();
-    if ( $explicit ) return cc_library_public( $explicit ) ? $explicit : null;
-    // 1. Check Query Var (The Pretty URL way: /comic/123/)
-    $qv_id = get_query_var( 'cc_comic_id' );
-    if ( $qv_id ) return intval( $qv_id );
-
-    // 2. Check $_GET (The Standard way: ?comic=123)
-    if ( isset($_GET['cc_comic_id']) && is_numeric($_GET['cc_comic_id']) ) {
-        return intval($_GET['cc_comic_id']);
-    }
-    // Backward compatibility for "cents of humor" old vars
-    if ( isset($_GET['comic']) && is_numeric($_GET['comic']) ) {
-        return intval($_GET['comic']);
+    if ( $explicit ) {
+        return cc_library_public( $explicit ) ? $explicit : null;
     }
 
-    // 3. Fallback: Parse the URL manually (If rewrite rules failed but URL looks right)
-    global $wp;
-    $current_url = home_url( add_query_arg( array(), $wp->request ) );
-    if ( preg_match( '#/(\d+)/?$#', $current_url, $matches ) ) {
-        // Ensure this ID actually belongs to a comic before returning
-        $p = get_post( $matches[1] );
-        if ( $p && cc_library_public( $p->ID ) && cc_is_comic_request() ) {
-            return intval( $matches[1] );
+    // Legacy month links still display the first comic in the requested month.
+    $month = cc_calendar_month( cc_library_param( 'cc_month' ) );
+    if ( $month ) {
+        $ids = cc_library_ids(
+            array(
+                'orderby'    => array( 'date' => 'ASC', 'ID' => 'ASC' ),
+                'date_query' => cc_calendar_date_query( (int) $month->format( 'Y' ), (int) $month->format( 'n' ) ),
+            )
+        );
+        if ( $ids ) {
+            return (int) $ids[0];
         }
     }
 
-    // 4. Check Month Navigation (Get first comic of that month)
-    if ( isset($_GET['cc_month']) ) {
-        $month_raw = sanitize_text_field( wp_unslash( $_GET['cc_month'] ) );
-
-        if ( preg_match( '/^\d{4}-\d{2}$/', $month_raw ) ) {
-            $dt = DateTime::createFromFormat( 'Y-m', $month_raw );
-            $valid_month = $dt && $dt->format( 'Y-m' ) === $month_raw;
-        } else {
-            $valid_month = false;
-        }
-
-        if ( $valid_month ) {
-            $q = new WP_Query([
-                'post_type' => 'cc_comic',
-                'post_status' => 'publish',
-                'has_password' => false,
-                'posts_per_page' => 1,
-                'orderby' => 'date',
-                'order' => 'ASC', // Crucial: get the first comic of the selected month
-                'date_query' => [[
-                    'year'  => $dt->format( 'Y' ),
-                    'month' => $dt->format( 'm' ),
-                ]]
-            ]);
-            if ($q->have_posts()) {
-                $comic_id = $q->posts[0]->ID;
-                wp_reset_postdata();
-                return $comic_id;
-            }
-            wp_reset_postdata();
-        }
-    }
-    
-    // 5. Default: Latest Comic
-    $latest = new WP_Query([
-        'post_type' => 'cc_comic',
-                'post_status' => 'publish',
-                'has_password' => false,
-        'posts_per_page' => 1,
-        'orderby' => 'date',
-        'order' => 'DESC'
-    ]);
-    if ($latest->have_posts()) return $latest->posts[0]->ID;
-
-    return null;
+    $latest = cc_library_ids();
+    return $latest ? (int) $latest[0] : null;
 }
 
-// Bust cache on save
-add_action( 'save_post_cc_comic', function() { delete_transient( 'cc_all_ids' ); });
-add_action( 'transition_post_status', function( $new, $old, $post ) { if ( 'cc_comic' === $post->post_type ) delete_transient( 'cc_all_ids' ); }, 10, 3 );
-add_action( 'before_delete_post', function( $id ) { if ( 'cc_comic' === get_post_type( $id ) ) delete_transient( 'cc_all_ids' ); } );
+function cc_library_neighbor( $id, $previous ) {
+    global $wpdb;
+
+    $post = get_post( $id );
+    if ( ! $post || ! cc_library_public( $id ) ) {
+        return 0;
+    }
+
+    if ( $previous ) {
+        $sql = "SELECT ID FROM {$wpdb->posts}
+            WHERE post_type = 'cc_comic' AND post_status = 'publish' AND post_password = ''
+            AND (post_date < %s OR (post_date = %s AND ID < %d))
+            ORDER BY post_date DESC, ID DESC LIMIT 1";
+    } else {
+        $sql = "SELECT ID FROM {$wpdb->posts}
+            WHERE post_type = 'cc_comic' AND post_status = 'publish' AND post_password = ''
+            AND (post_date > %s OR (post_date = %s AND ID > %d))
+            ORDER BY post_date ASC, ID ASC LIMIT 1";
+    }
+    return (int) $wpdb->get_var( $wpdb->prepare( $sql, $post->post_date, $post->post_date, $id ) );
+}
+
+/** Choose a random offset for single picks, avoiding a random sort of the library. */
+function cc_library_random_ids( $count = 1, $exclude = 0, $args = array() ) {
+    $args['post__not_in'] = array_filter( array( absint( $exclude ) ) );
+    if ( $count > 1 ) {
+        return cc_library_ids( array_merge( $args, array( 'posts_per_page' => $count, 'orderby' => 'rand' ) ) );
+    }
+
+    $initial = cc_library_query( array_merge( $args, array( 'fields' => 'ids', 'no_found_rows' => false ) ) );
+    if ( $initial->found_posts <= 1 ) {
+        return $initial->posts;
+    }
+
+    $offset = wp_rand( 0, $initial->found_posts - 1 );
+    return $offset ? cc_library_ids( array_merge( $args, array( 'offset' => $offset ) ) ) : $initial->posts;
+}
+
+function cc_calendar_month( $raw ) {
+    if ( ! is_string( $raw ) || ! preg_match( '/^(?:19[0-9]{2}|[2-9][0-9]{3})-(?:0[1-9]|1[0-2])$/D', $raw ) ) {
+        return null;
+    }
+    return new DateTimeImmutable( $raw . '-01', wp_timezone() );
+}
+
+function cc_calendar_date_query( $year, $month = 0 ) {
+    $from = new DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $month ?: 1 ), wp_timezone() );
+    $to   = $from->modify( $month ? '+1 month' : '+1 year' );
+    return array(
+        array(
+            'after'     => $from->format( 'Y-m-d H:i:s' ),
+            'before'    => $to->modify( '-1 second' )->format( 'Y-m-d H:i:s' ),
+            'inclusive' => true,
+        ),
+    );
+}
+
+/** Key local publication dates by day and prime post and featured metadata together. */
+function cc_calendar_posts_by_day( $year, $month = 0 ) {
+    static $maps = array();
+    $key = $year . '-' . $month;
+    if ( ! isset( $maps[ $key ] ) ) {
+        $maps[ $key ] = array();
+        $query = cc_library_query(
+            array(
+                'posts_per_page'         => -1,
+                'date_query'             => cc_calendar_date_query( $year, $month ),
+                'update_post_term_cache' => false,
+                'orderby'                => array( 'date' => 'ASC', 'ID' => 'ASC' ),
+            )
+        );
+        foreach ( $query->posts as $post ) {
+            $maps[ $key ][ substr( $post->post_date, 0, 10 ) ][] = $post;
+        }
+    }
+    return $maps[ $key ];
+}
+
+function cc_library_random_url( $exclude ) {
+    if ( cc_get_page_id() ) {
+        return add_query_arg( array( 'cc_random' => 1, 'cc_exclude' => absint( $exclude ) ), cc_get_page_url() );
+    }
+
+    $ids = cc_library_random_ids( 1, $exclude );
+    return $ids ? cc_get_comic_pretty_url( $ids[0] ) : '';
+}

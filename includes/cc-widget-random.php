@@ -1,168 +1,159 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) exit;
-
 /**
- * Random Comic Widget Class
+ * The original widget ID and controls, with additional discovery modes.
  */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+function cc_widget_modes() {
+    return array(
+        'random'     => __( 'Random comic', 'comic-calendar' ),
+        'latest'     => __( 'Latest comic', 'comic-calendar' ),
+        'featured'   => __( 'Star comic', 'comic-calendar' ),
+        'archive'    => __( 'From the Archives', 'comic-calendar' ),
+        'favorites'  => __( 'Reader Favorites', 'comic-calendar' ),
+        'category'   => __( 'Comic category', 'comic-calendar' ),
+        'tag'        => __( 'Comic tag', 'comic-calendar' ),
+        'collection' => __( 'Curated collection', 'comic-calendar' ),
+    );
+}
+
+function cc_widget_comics_markup( $ids, $spacing ) {
+    if ( ! $ids ) {
+        return '';
+    }
+
+    $style = 'display:flex;flex-direction:column;gap:' . absint( $spacing ) . 'px;';
+    $html  = '<div class="cc-random-comic-widget" style="' . esc_attr( $style ) . '">';
+    foreach ( $ids as $id ) {
+        if ( ! cc_library_public( $id ) ) {
+            continue;
+        }
+        $title = get_the_title( $id );
+        $image = cc_library_image( $id, 'medium' );
+        $html .= '<div class="cc-random-comic-item"><a href="' . esc_url( cc_get_comic_pretty_url( $id ) ) . '" aria-label="'
+            . esc_attr( $title ) . '">' . ( $image ?: esc_html( $title ) ) . '</a></div>';
+    }
+    return $html . '</div>';
+}
+
 class CC_Random_Comic_Widget extends WP_Widget {
 
-    /**
-     * Register widget with WordPress.
-     */
-    function __construct() {
+    public function __construct() {
         parent::__construct(
-            'cc_random_comic_widget', // Base ID
-            esc_html__( 'Random Comic', 'comic-calendar' ), // Name
-            array( 'description' => esc_html__( 'Displays a random or latest comic from the Comic Calendar post type.', 'comic-calendar' ) ) // Args
+            'cc_random_comic_widget',
+            __( 'Random Comic', 'comic-calendar' ),
+            array( 'description' => __( 'Display comics from the Comic Calendar editorial library.', 'comic-calendar' ) )
         );
     }
 
-    /**
-     * Front-end display of widget.
-     *
-     * @see WP_Widget::widget()
-     */
     public function widget( $args, $instance ) {
-        // Get widget title
-        $raw_title = isset( $instance['title'] ) ? $instance['title'] : '';
-        $title = apply_filters( 'widget_title', $raw_title );
+        $mode    = $instance['comic_selection'] ?? 'random';
+        $modes   = cc_widget_modes();
+        $mode    = isset( $modes[ $mode ] ) ? $mode : 'random';
+        $count   = max( 1, min( 10, absint( $instance['comic_count'] ?? 1 ) ) );
+        $spacing = absint( $instance['comic_spacing'] ?? 0 );
+        $slug    = sanitize_title( $instance['comic_term'] ?? '' );
+        $options = cc_library_options();
+        $query   = array( 'posts_per_page' => $count );
+        $dynamic = in_array( $mode, array( 'random', 'featured', 'archive' ), true );
 
-        $comic_count  = isset( $instance['comic_count'] ) ? absint( $instance['comic_count'] ) : 1;
-        $comic_count  = max( 1, min( $comic_count, 10 ) );
-        $comic_spacing = isset( $instance['comic_spacing'] ) ? absint( $instance['comic_spacing'] ) : 0;
-
-        // Start HTML output (Standard WordPress widget wrappers)
-        echo $args['before_widget'];
-        if ( ! empty( $title ) ) {
-            echo $args['before_title'] . $title . $args['after_title'];
+        switch ( $mode ) {
+            case 'archive':
+                $ids = cc_archive_ids( $count );
+                break;
+            case 'favorites':
+                $ids = $options['favorites'] && function_exists( 'cc_favorites_ids' ) ? cc_favorites_ids( $count ) : array();
+                break;
+            case 'featured':
+                $ids = cc_library_random_ids( $count, 0, array( 'meta_query' => array( array( 'key' => 'cc_featured', 'value' => '1' ) ) ) );
+                break;
+            case 'random':
+                $ids = cc_library_random_ids( $count );
+                break;
+            case 'category':
+            case 'tag':
+            case 'collection':
+                $terms = cc_discovery_tax_args( 'category' === $mode ? $slug : '', 'tag' === $mode ? $slug : '', 'collection' === $mode ? $slug : '' );
+                $ids = $slug ? cc_library_ids( $query + $terms ) : array();
+                break;
+            default:
+                $ids = cc_library_ids( $query );
+                break;
         }
 
-        // Determine selection mode
-        $selection = isset( $instance['comic_selection'] ) ? $instance['comic_selection'] : 'random';
-        $selection = in_array( $selection, array( 'random', 'latest', 'featured' ), true ) ? $selection : 'random';
-
-        // Fetch comics based on selection
-        $query_args = array(
-            'post_type'      => 'cc_comic',
-            'post_status'    => 'publish',
-            'has_password'   => false,
-            'posts_per_page' => $comic_count,
-            'fields'         => 'ids',
-            'no_found_rows'  => true,
-        );
-
-        if ( 'featured' === $selection ) {
-            $query_args['meta_query'] = array(
-                array(
-                    'key'   => 'cc_featured',
-                    'value' => '1'
-                )
+        $html = cc_widget_comics_markup( $ids, $spacing );
+        if ( ! $html && ! in_array( $mode, array( 'latest', 'featured', 'random' ), true ) ) {
+            return;
+        }
+        if ( $html && $dynamic ) {
+            $until = 0;
+            if ( 'archive' === $mode ) {
+                list( , $end ) = cc_archive_window( current_datetime(), max( 1, (int) $options['archive_days'] ) );
+                $until = $end->getTimestamp();
+            }
+            $html = cc_discovery_rotation(
+                $html,
+                array( 'mode' => $mode, 'count' => $count, 'spacing' => $spacing, 'layout' => 'widget' ),
+                $until
             );
-            $query_args['orderby'] = 'rand';
-        } elseif ( 'random' === $selection ) {
-            $query_args['orderby'] = 'rand';
-        } else {
-            $query_args['orderby'] = 'date';
-            $query_args['order']   = 'DESC';
+        }
+        if ( ! $html ) {
+            $html = '<p>' . esc_html( 'featured' === $mode ? __( 'No featured comics yet!', 'comic-calendar' ) : __( 'No comics published yet!', 'comic-calendar' ) ) . '</p>';
         }
 
-        $comic_query = new WP_Query( $query_args );
-
-        if ( $comic_query->have_posts() ) {
-            $wrapper_style = 'display:flex;flex-direction:column;';
-            if ( $comic_spacing > 0 ) {
-                $wrapper_style .= 'gap:' . $comic_spacing . 'px;';
-            }
-
-            ?>
-            <div class="cc-random-comic-widget" style="<?php echo esc_attr( $wrapper_style ); ?>">
-                <?php foreach ( $comic_query->posts as $comic_id ) {
-                    $comic_title = get_the_title( $comic_id );
-
-                    // Fetch the thumbnail using the 'medium' size for sidebar use
-                    $comic_thumbnail = get_the_post_thumbnail( $comic_id, 'medium', array('alt' => $comic_title, 'title' => $comic_title) );
-
-                    // Get the base URL of the calendar page using our helper
-                    $base_url = cc_get_page_url();
-
-                    // Create the link using the reliable query parameter method (as we established)
-                    $link = cc_get_comic_pretty_url( $comic_id, $base_url );
-                    ?>
-                    <div class="cc-random-comic-item">
-                        <a href="<?php echo esc_url( $link ); ?>" title="<?php echo esc_attr( $comic_title ); ?>">
-                            <?php echo $comic_thumbnail; ?>
-                        </a>
-                        <p class="cc-random-comic-title">
-                            <a href="<?php echo esc_url( $link ); ?>">
-                                <?php //echo esc_html( $comic_title ); ?>
-                            </a>
-                        </p>
-                    </div>
-                <?php } ?>
-            </div>
-            <?php
-        } else {
-            if ( 'featured' === $selection ) {
-                echo '<p>' . esc_html__( 'No featured comics yet!', 'comic-calendar' ) . '</p>';
-            } else {
-                echo '<p>' . esc_html__( 'No comics published yet!', 'comic-calendar' ) . '</p>';
-            }
+        // Widget wrappers are provided by the active theme.
+        echo $args['before_widget'];
+        $title = apply_filters( 'widget_title', $instance['title'] ?? '', $instance, $this->id_base );
+        if ( '' !== $title ) {
+            echo $args['before_title'] . wp_kses_post( $title ) . $args['after_title'];
         }
-        wp_reset_postdata();
-
-        // End HTML output
+        echo $html;
         echo $args['after_widget'];
     }
 
-    /**
-     * Back-end widget form (Title field).
-     */
     public function form( $instance ) {
-        $title = ! empty( $instance['title'] ) ? $instance['title'] : esc_html__( 'Random Comic', 'comic-calendar' );
-        $selection = isset( $instance['comic_selection'] ) ? $instance['comic_selection'] : 'random';
-        $comic_count = isset( $instance['comic_count'] ) ? absint( $instance['comic_count'] ) : 1;
-        $comic_spacing = isset( $instance['comic_spacing'] ) ? absint( $instance['comic_spacing'] ) : 0;
+        $fields = array(
+            'title'         => array( __( 'Title', 'comic-calendar' ), $instance['title'] ?? __( 'Random Comic', 'comic-calendar' ), 'text' ),
+            'comic_term'    => array( __( 'Category, tag or collection slug', 'comic-calendar' ), $instance['comic_term'] ?? '', 'text' ),
+            'comic_count'   => array( __( 'Number of comics', 'comic-calendar' ), $instance['comic_count'] ?? 1, 'number', 1 ),
+            'comic_spacing' => array( __( 'Spacing between comics (px)', 'comic-calendar' ), $instance['comic_spacing'] ?? 0, 'number', 0 ),
+        );
+        $selection = $instance['comic_selection'] ?? 'random';
         ?>
         <p>
-            <label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>"><?php esc_attr_e( 'Title:', 'comic-calendar' ); ?></label>
-            <input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
-        </p>
-        <p>
-            <label for="<?php echo esc_attr( $this->get_field_id( 'comic_selection' ) ); ?>"><?php esc_attr_e( 'Comic to display:', 'comic-calendar' ); ?></label>
+            <label for="<?php echo esc_attr( $this->get_field_id( 'comic_selection' ) ); ?>"><?php esc_html_e( 'Comic to display', 'comic-calendar' ); ?></label>
             <select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'comic_selection' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'comic_selection' ) ); ?>">
-                <option value="random" <?php selected( $selection, 'random' ); ?>><?php esc_html_e( 'Random comic', 'comic-calendar' ); ?></option>
-                <option value="latest" <?php selected( $selection, 'latest' ); ?>><?php esc_html_e( 'Latest comic', 'comic-calendar' ); ?></option>
-                <option value="featured" <?php selected( $selection, 'featured' ); ?>><?php esc_html_e( 'Star comic', 'comic-calendar' ); ?></option>
+                <?php foreach ( cc_widget_modes() as $key => $label ) : ?>
+                    <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $selection, $key ); ?>><?php echo esc_html( $label ); ?></option>
+                <?php endforeach; ?>
             </select>
         </p>
-        <p>
-            <label for="<?php echo esc_attr( $this->get_field_id( 'comic_count' ) ); ?>"><?php esc_attr_e( 'Number of comics to display:', 'comic-calendar' ); ?></label>
-            <input class="tiny-text" id="<?php echo esc_attr( $this->get_field_id( 'comic_count' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'comic_count' ) ); ?>" type="number" step="1" min="1" max="10" value="<?php echo esc_attr( $comic_count ); ?>">
-        </p>
-        <p>
-            <label for="<?php echo esc_attr( $this->get_field_id( 'comic_spacing' ) ); ?>"><?php esc_attr_e( 'Spacing between comics (px):', 'comic-calendar' ); ?></label>
-            <input class="tiny-text" id="<?php echo esc_attr( $this->get_field_id( 'comic_spacing' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'comic_spacing' ) ); ?>" type="number" step="1" min="0" value="<?php echo esc_attr( $comic_spacing ); ?>">
-        </p>
+        <?php foreach ( $fields as $key => $field ) : ?>
+            <p>
+                <label for="<?php echo esc_attr( $this->get_field_id( $key ) ); ?>"><?php echo esc_html( $field[0] ); ?></label>
+                <input class="widefat" id="<?php echo esc_attr( $this->get_field_id( $key ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( $key ) ); ?>" type="<?php echo esc_attr( $field[2] ); ?>" value="<?php echo esc_attr( $field[1] ); ?>"
+                    <?php if ( 'number' === $field[2] ) : ?>min="<?php echo esc_attr( $field[3] ); ?>"<?php endif; ?> <?php if ( 'comic_count' === $key ) : ?>max="10"<?php endif; ?>>
+            </p>
+        <?php endforeach; ?>
         <?php
     }
 
-    /**
-     * Sanitize widget form values as they are saved.
-     */
     public function update( $new_instance, $old_instance ) {
-        $instance = array();
-        $instance['title'] = ( ! empty( $new_instance['title'] ) ) ? sanitize_text_field( $new_instance['title'] ) : '';
-
-        $selection = ( ! empty( $new_instance['comic_selection'] ) ) ? sanitize_text_field( $new_instance['comic_selection'] ) : 'random';
-        $instance['comic_selection'] = in_array( $selection, array( 'random', 'latest', 'featured' ), true ) ? $selection : 'random';
-        $instance['comic_count'] = isset( $new_instance['comic_count'] ) ? max( 1, min( absint( $new_instance['comic_count'] ), 10 ) ) : 1;
-        $instance['comic_spacing'] = isset( $new_instance['comic_spacing'] ) ? max( 0, absint( $new_instance['comic_spacing'] ) ) : 0;
-        return $instance;
+        $mode  = sanitize_key( $new_instance['comic_selection'] ?? 'random' );
+        $modes = cc_widget_modes();
+        return array(
+            'title'           => sanitize_text_field( $new_instance['title'] ?? '' ),
+            'comic_selection' => isset( $modes[ $mode ] ) ? $mode : 'random',
+            'comic_term'      => sanitize_title( $new_instance['comic_term'] ?? '' ),
+            'comic_count'     => max( 1, min( 10, absint( $new_instance['comic_count'] ?? 1 ) ) ),
+            'comic_spacing'   => absint( $new_instance['comic_spacing'] ?? 0 ),
+        );
     }
 }
 
-// Register the widget action
-function cc_register_random_comic_widget() {
+add_action( 'widgets_init', function () {
     register_widget( 'CC_Random_Comic_Widget' );
-}
-add_action( 'widgets_init', 'cc_register_random_comic_widget' );
+} );

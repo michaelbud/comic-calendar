@@ -12,20 +12,32 @@ function cc_appearance_defaults( $preset = 'classic' ) {
         'primary' => '', 'background' => '',
     );
     if ( 'monochrome' === $preset ) {
-        foreach ( array( 'month', 'today_bg', 'selected_bg', 'month_selected_bg' ) as $key ) {
+        foreach ( array( 'month', 'today_bg', 'selected_bg', 'month_selected_bg', 'primary' ) as $key ) {
             $colors[ $key ] = '#000000';
         }
+        $colors['background'] = '#FFFFFF';
     }
     return $colors;
 }
 
+function cc_appearance_layout_defaults() {
+    return array(
+        'width' => 1000, 'columns' => 3, 'gallery_gap' => 24, 'section_gap' => 32,
+        'calendar_gap' => 20, 'alignment' => 'center', 'inherit_type' => 1,
+    );
+}
+
 function cc_appearance() {
     $saved = get_option( 'cc_appearance', array() );
-    return wp_parse_args( is_array( $saved ) ? $saved : array(), array_merge(
-        cc_appearance_defaults(), array( 'preset' => 'classic', 'width' => 1000,
-        'columns' => 3, 'gallery_gap' => 24, 'section_gap' => 32, 'calendar_gap' => 20,
-        'alignment' => 'center' )
-    ) );
+    $saved   = is_array( $saved ) ? $saved : array();
+    $preset  = isset( $saved['preset'] ) && 'monochrome' === $saved['preset'] ? 'monochrome' : 'classic';
+    $options = wp_parse_args( $saved, cc_appearance_defaults( $preset ) + cc_appearance_layout_defaults() + array( 'preset' => 'classic' ) );
+    if ( 'monochrome' === $preset ) {
+        // Upgrade monochrome configurations saved before surface colors were defined.
+        $options['primary']    = $options['primary'] ?: '#000000';
+        $options['background'] = $options['background'] ?: '#FFFFFF';
+    }
+    return $options;
 }
 
 function cc_appearance_sanitize( $input ) {
@@ -43,11 +55,28 @@ function cc_appearance_sanitize( $input ) {
         $out[ $key ] = isset( $input[ $key ] ) ? max( $bounds[0], min( $bounds[1], absint( $input[ $key ] ) ) ) : $bounds[2];
     }
     $out['alignment'] = isset( $input['alignment'] ) && in_array( $input['alignment'], array( 'start', 'center', 'end' ), true ) ? $input['alignment'] : 'center';
-    foreach ( array( array( 'today_bg', 'today_text' ), array( 'selected_bg', 'selected_text' ), array( 'published_bg', 'published_text' ), array( 'month_selected_bg', 'selected_text' ) ) as $pair ) {
-        if ( cc_color_contrast( $out[ $pair[0] ], $out[ $pair[1] ] ) < 4.5 ) {
-            add_settings_error( 'cc_appearance', 'cc_contrast_' . $pair[0], __( 'A calendar color pair has insufficient text contrast (4.5:1 recommended).', 'comic-calendar' ), 'warning' );
+    $out['inherit_type'] = isset( $input['inherit_type'] ) ? (int) ! empty( $input['inherit_type'] ) : 1;
+    $pairs = array(
+        'today'          => array( $out['today_bg'], $out['today_text'], __( 'Today', 'comic-calendar' ) ),
+        'selected'       => array( $out['selected_bg'], $out['selected_text'], __( 'Selected date', 'comic-calendar' ) ),
+        'month_selected' => array( $out['month_selected_bg'], $out['selected_text'], __( 'Classic monthly selection', 'comic-calendar' ) ),
+        'published'      => array( $out['published_bg'], $out['published_text'], __( 'Published date', 'comic-calendar' ) ),
+        'month'          => array( $out['background'] ?: '#FFFFFF', $out['month'], __( 'Month title', 'comic-calendar' ) ),
+        'secondary'      => array( $out['background'] ?: '#FFFFFF', $out['secondary'], __( 'Secondary text', 'comic-calendar' ) ),
+        'primary'        => array( $out['background'] ?: '#FFFFFF', $out['primary'] ?: '#000000', __( 'Primary text', 'comic-calendar' ) ),
+    );
+    foreach ( $pairs as $key => $pair ) {
+        if ( cc_color_contrast( $pair[0], $pair[1] ) < 4.5 ) {
+            add_settings_error(
+                'cc_appearance',
+                'cc_contrast_' . $key,
+                /* translators: %s: appearance setting label. */
+                sprintf( __( '%s falls below 4.5:1 text contrast. Check this color pair against your theme.', 'comic-calendar' ), $pair[2] ),
+                'warning'
+            );
         }
     }
+
     return $out;
 }
 
@@ -63,7 +92,7 @@ function cc_color_contrast( $a, $b ) {
 }
 
 /** Emit only allowlisted CSS properties and validated values. */
-function cc_appearance_css() {
+function cc_appearance_rules() {
     $settings = cc_appearance();
     $rules = '';
     foreach ( cc_appearance_defaults() as $key => $default ) {
@@ -74,5 +103,15 @@ function cc_appearance_css() {
         $rules .= '--cc-' . str_replace( '_', '-', $key ) . ':' . absint( $settings[ $key ] ) . ( 'columns' === $key ? '' : 'px' ) . ';';
     }
     $rules .= '--cc-alignment:' . ( in_array( $settings['alignment'], array( 'start', 'center', 'end' ), true ) ? $settings['alignment'] : 'center' ) . ';';
-    return '.cc-library,.cc-wrapper,.cc-controls-container,.cc-random-comic-widget{' . $rules . '}';
+    if ( sanitize_hex_color( $settings['month'] ) && '#C0392B' !== strtoupper( $settings['month'] ) ) {
+        $rules .= '--cc-legacy-month:' . $settings['month'] . ';';
+    }
+    if ( ! $settings['inherit_type'] ) {
+        $rules .= 'font-family:Georgia,"Times New Roman",serif;';
+    }
+    return $rules;
+}
+
+function cc_appearance_css() {
+    return '.cc-library,.cc-wrapper,.cc-controls-container,.cc-random-comic-widget,.cc-lightbox-overlay{' . cc_appearance_rules() . '}';
 }

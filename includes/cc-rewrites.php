@@ -1,19 +1,18 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) exit;
-
 /**
- * Register rewrite rules based on the user's selected page.
+ * Routes for the configured comic page and legacy comic links.
  */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
 function cc_register_rewrites() {
-    // 1. Register the query variable so WP recognizes it
     add_rewrite_tag( '%cc_comic_id%', '([0-9]+)' );
 
-    $page_id = (int) get_option( 'cc_comic_page_id' );
-    
-    if ( $page_id > 0 ) {
-        $path = get_page_uri( $page_id );
-        
-        // Rule: /page-path/123/ -> index.php?page_id=ID&cc_comic_id=123
+    $page_id = cc_get_page_id();
+    $path    = $page_id ? get_page_uri( $page_id ) : '';
+    if ( $path ) {
         add_rewrite_rule(
             '^' . preg_quote( $path, '#' ) . '/([0-9]+)/?$',
             'index.php?page_id=' . $page_id . '&cc_comic_id=$matches[1]',
@@ -23,101 +22,76 @@ function cc_register_rewrites() {
 }
 add_action( 'init', 'cc_register_rewrites' );
 
+function cc_is_display_page() {
+    $page_id = cc_get_page_id();
+    return $page_id > 0 && ( is_page( $page_id ) || $page_id === (int) get_query_var( 'page_id' ) );
+}
 
-/**
- * Redirect standalone /comic-strip/POST-SLUG/ URLs to the calendar page
- * with the correct comic loaded. This catches "View Post" clicks from the
- * admin and any old standalone URLs that may exist in the wild.
- */
-add_action( 'template_redirect', function() {
-    // Only act on singular cc_comic posts (the standalone template WP would render)
-    if ( ! is_singular( 'cc_comic' ) || ! cc_library_public( get_the_ID() ) ) return;
+function cc_set_comic_404() {
+    global $wp_query;
+    $wp_query->set_404();
+    status_header( 404 );
+    nocache_headers();
+}
 
-    $page_id = (int) get_option( 'cc_comic_page_id' );
-    if ( ! $page_id ) return;
+add_action( 'template_redirect', function () {
+    if ( cc_is_display_page() ) {
+        $id = cc_library_explicit_id();
+        if ( $id && ! cc_library_public( $id ) ) {
+            cc_set_comic_404();
+            return;
+        }
+        if ( ! $id && '1' === cc_library_param( 'cc_random' ) ) {
+            $exclude = absint( cc_library_param( 'cc_exclude' ) );
+            $ids     = cc_library_random_ids( 1, $exclude );
+            nocache_headers();
+            wp_safe_redirect( $ids ? cc_get_comic_pretty_url( $ids[0] ) : cc_get_page_url(), 302 );
+            exit;
+        }
+        return;
+    }
 
-    $comic_id  = get_the_ID();
-    $base_url  = get_permalink( $page_id );
-    $target    = trailingslashit( trailingslashit( $base_url ) . $comic_id );
+    if ( is_singular( 'cc_comic' ) && cc_get_page_id() && cc_library_public( get_queried_object_id() ) ) {
+        wp_safe_redirect( cc_get_comic_pretty_url( get_queried_object_id() ), 301 );
+        exit;
+    }
+}, 0 );
 
-    // 301 redirect to the calendar page with this comic loaded
-    wp_safe_redirect( $target, 301 );
-    exit;
+add_filter( 'redirect_canonical', function ( $redirect ) {
+    return cc_is_display_page() && cc_library_explicit_id() ? false : $redirect;
 } );
 
-
-/**
- * Rewrite "View Post" in the admin list and post editor to point to the
- * calendar page URL instead of the standalone /comic-strip/ URL.
- */
-add_filter( 'get_sample_permalink', function( $permalink, $post_id, $title, $name, $post ) {
-    if ( ! $post || $post->post_type !== 'cc_comic' ) return $permalink;
-
-    $page_id = (int) get_option( 'cc_comic_page_id' );
-    if ( ! $page_id ) return $permalink;
-
-    $base_url = get_permalink( $page_id );
-    $url      = trailingslashit( trailingslashit( $base_url ) . $post_id );
-
-    // get_sample_permalink returns [ $permalink, $post_name ] — preserve that format
-    return [ $url, $post->post_name ];
+add_filter( 'get_sample_permalink', function ( $permalink, $post_id, $title, $name, $post ) {
+    if ( $post && 'cc_comic' === $post->post_type && cc_get_page_id() && cc_library_public( $post_id ) ) {
+        return array( cc_get_comic_pretty_url( $post_id ), $post->post_name );
+    }
+    return $permalink;
 }, 10, 5 );
 
-
-/**
- * Also fix the "View Post" link in the post list table (Comics > All Comics).
- */
-add_filter( 'post_row_actions', function( $actions, $post ) {
-    if ( $post->post_type !== 'cc_comic' ) return $actions;
-
-    $page_id = (int) get_option( 'cc_comic_page_id' );
-    if ( ! $page_id ) return $actions;
-
-    $base_url = get_permalink( $page_id );
-    $url      = trailingslashit( trailingslashit( $base_url ) . $post->ID );
-
-    if ( isset( $actions['view'] ) ) {
-        $actions['view'] = sprintf(
-            '<a href="%s" rel="bookmark" aria-label="%s">%s</a>',
-            esc_url( $url ),
-            /* translators: post title */
-            esc_attr( sprintf( __( 'View &#8220;%s&#8221;' ), get_the_title( $post ) ) ),
-            __( 'View' )
-        );
+add_filter( 'post_type_link', function ( $link, $post ) {
+    if ( 'cc_comic' === $post->post_type && cc_get_page_id() && cc_library_public( $post->ID ) ) {
+        return cc_get_comic_pretty_url( $post->ID );
     }
-
-    return $actions;
+    return $link;
 }, 10, 2 );
 
-
-/**
- * Prevent WordPress from canonical-redirecting our calendar URLs.
- */
-add_filter( 'redirect_canonical', function( $redirect, $requested ) {
-    if ( get_query_var( 'cc_comic_id' ) ) return false;
-
-    $page_id = (int) get_option( 'cc_comic_page_id' );
-    if ( $page_id ) {
-        $path = get_page_uri( $page_id );
-        if ( strpos( $requested, $path . '/' ) !== false && preg_match( '#/[0-9]+/?$#', $requested ) ) {
-            return false;
-        }
+add_action( 'pre_get_posts', function ( $query ) {
+    if ( ! is_admin() && $query->is_main_query() && $query->is_post_type_archive( 'cc_comic' ) ) {
+        $query->set( 'has_password', false );
     }
-
-    return $redirect;
-}, 10, 2 );
-
-
-/**
- * Ensure the cc_comic_id variable is public.
- */
-add_filter( 'query_vars', function( $vars ) {
-    $vars[] = 'cc_comic_id';
-    return $vars;
 } );
 
-add_action( 'template_redirect', function() {
-    if ( ! is_page( cc_get_page_id() ) && ! get_query_var( 'cc_comic_id' ) ) return;
-    $id = cc_library_explicit_id();
-    if ( $id && ! cc_library_public( $id ) ) { global $wp_query; $wp_query->set_404(); status_header( 404 ); nocache_headers(); }
-}, -1 );
+add_filter( 'posts_where', function ( $where, $query ) {
+    if ( ! is_admin() && $query->is_main_query() && $query->is_search() ) {
+        global $wpdb;
+        $where .= " AND ({$wpdb->posts}.post_type <> 'cc_comic' OR ({$wpdb->posts}.post_status = 'publish' AND {$wpdb->posts}.post_password = ''))";
+    }
+    return $where;
+}, 10, 2 );
+
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+    if ( 'cc_comic' === $post_type ) {
+        $args['has_password'] = false;
+    }
+    return $args;
+}, 10, 2 );

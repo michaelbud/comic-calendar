@@ -1,0 +1,362 @@
+<?php
+/**
+ * Search, named Gallery filters and paginated editorial grids.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+function cc_gallery_sort_labels( $collection = false ) {
+    $labels = array(
+        'newest' => __( 'Newest first', 'comic-calendar' ),
+        'oldest' => __( 'Oldest first', 'comic-calendar' ),
+        'title'  => __( 'Title A–Z', 'comic-calendar' ),
+    );
+    if ( cc_library_options()['favorites'] ) {
+        $labels['favorites'] = __( 'Reader Favorites', 'comic-calendar' );
+    }
+    if ( $collection && cc_collection_sort_ids( $collection ) ) {
+        $labels = array( 'curated' => __( 'Curated order', 'comic-calendar' ) ) + $labels;
+    }
+    return $labels;
+}
+
+function cc_gallery_fields() {
+    return array( 'search', 'category', 'tag', 'collection', 'filter_year', 'sort', 'picks', 'only_favorites', 'gallery_page' );
+}
+
+function cc_gallery_key( $scope, $field ) {
+    return 'cc_' . ( $scope ? $scope . '_' : '' ) . $field;
+}
+
+function cc_gallery_state( $atts = array(), $scope = '' ) {
+    $options = cc_library_options();
+    $atts    = shortcode_atts(
+        array(
+            'count' => 0, 'category' => '', 'tag' => '', 'collection' => '', 'featured' => '0',
+            'sort' => '', 'year' => '', 'dates' => '', 'enlarge' => '', 'filters' => '1', 'instance' => '',
+        ),
+        (array) $atts
+    );
+    $data = array();
+    foreach ( cc_gallery_fields() as $field ) {
+        $data[ $field ] = cc_library_param( cc_gallery_key( $scope, $field ) );
+    }
+
+    $slug       = sanitize_title( $atts['collection'] ?: $data['collection'] );
+    $collection = cc_collection_by_slug( $slug );
+    $sorts      = cc_gallery_sort_labels( $collection );
+    $default    = isset( $sorts['curated'] ) ? 'curated' : $options['gallery_sort'];
+    $sort       = $data['sort'] ?: ( $atts['sort'] ?: $default );
+    $year       = $atts['year'] ?: ( $options['filter_year'] ? $data['filter_year'] : '' );
+
+    return array(
+        'search'         => $options['filter_search'] ? wp_html_excerpt( $data['search'], 200, '' ) : '',
+        'category'       => sanitize_title( $atts['category'] ?: ( $options['filter_category'] ? $data['category'] : '' ) ),
+        'tag'            => sanitize_title( $atts['tag'] ?: ( $options['filter_tag'] ? $data['tag'] : '' ) ),
+        'collection'     => $slug,
+        'collection_term' => $collection,
+        'filter_year'    => cc_calendar_year( $year, 0 ),
+        'sort'           => isset( $sorts[ $sort ] ) ? $sort : 'newest',
+        'picks'          => '1' === (string) $atts['featured'] || ( $options['picks'] && '1' === $data['picks'] ),
+        'only_favorites' => $options['favorites'] && '1' === $data['only_favorites'],
+        'gallery_page'   => max( 1, min( 100000, absint( $data['gallery_page'] ) ) ),
+        'count'          => max( 1, min( 100, absint( $atts['count'] ?: $options['per_page'] ) ) ),
+        'dates'          => '' === $atts['dates'] ? $options['dates'] : '1' === (string) $atts['dates'],
+        'enlarge'        => $options['lightbox'] && ( '' === $atts['enlarge'] ? $options['gallery_enlarge'] : '1' === (string) $atts['enlarge'] ),
+        'filters'        => '0' !== (string) $atts['filters'],
+    );
+}
+
+/** Keep the URL state of adjacent shortcodes when one filter form is submitted. */
+function cc_gallery_other_args( $scope ) {
+    $own = array_map( function ( $field ) use ( $scope ) {
+        return cc_gallery_key( $scope, $field );
+    }, cc_gallery_fields() );
+    $allowed = implode( '|', cc_gallery_fields() );
+    $args    = array();
+    foreach ( array_keys( $_GET ) as $key ) {
+        if ( ! in_array( $key, $own, true ) && preg_match( '/^cc_(?:[a-z0-9_-]{1,40}_)?(?:' . $allowed . ')$/D', $key ) ) {
+            $value = cc_library_param( $key );
+            if ( '' !== $value ) {
+                $args[ $key ] = wp_html_excerpt( $value, 200, '' );
+            }
+        }
+    }
+    if ( $scope ) {
+        foreach ( array( 'cc_view', 'cc_month', 'cc_year', 'cc_calendar_mode', 'cc_selected', 'comic', 'cc_comic_id', 'cc_from_gallery' ) as $key ) {
+            $value = cc_library_param( $key );
+            if ( '' !== $value ) {
+                $args[ $key ] = $value;
+            }
+        }
+    }
+    return $args;
+}
+
+function cc_gallery_url_args( $state, $scope = '', $page = null ) {
+    $args = $scope ? array() : array( 'cc_view' => 'gallery' );
+    foreach ( cc_gallery_fields() as $field ) {
+        if ( 'gallery_page' === $field ) {
+            $value = $page ?? $state[ $field ];
+            $value = $value > 1 ? $value : 0;
+        } else {
+            $value = $state[ $field ];
+        }
+        if ( $value ) {
+            $args[ cc_gallery_key( $scope, $field ) ] = $value;
+        }
+    }
+    return $args;
+}
+
+function cc_gallery_query( $state ) {
+    $args = array(
+        'posts_per_page'    => $state['count'],
+        'paged'             => $state['gallery_page'],
+        'no_found_rows'     => false,
+        'cc_library_search' => $state['search'],
+    );
+    if ( 'curated' === $state['sort'] ) {
+        $args['cc_collection_order'] = cc_collection_sort_ids( $state['collection_term'] );
+    } elseif ( 'oldest' === $state['sort'] ) {
+        $args['orderby'] = array( 'date' => 'ASC', 'ID' => 'ASC' );
+    } elseif ( 'title' === $state['sort'] ) {
+        $args['orderby'] = array( 'title' => 'ASC', 'ID' => 'ASC' );
+    } elseif ( 'favorites' === $state['sort'] ) {
+        $args['cc_order_by_favorites'] = true;
+        $args['cache_results']         = false;
+    }
+    if ( $state['only_favorites'] ) {
+        $args['cc_has_favorites'] = true;
+        $args['cache_results']   = false;
+    }
+    if ( $state['filter_year'] ) {
+        $args['date_query'] = cc_calendar_date_query( $state['filter_year'] );
+    }
+    if ( $state['picks'] ) {
+        $args['meta_query'] = array( array( 'key' => 'cc_featured', 'value' => '1' ) );
+    }
+    foreach ( array( 'cc_category' => 'category', 'cc_tag' => 'tag', 'cc_collection' => 'collection' ) as $taxonomy => $field ) {
+        if ( $state[ $field ] ) {
+            if ( 'cc_collection' === $taxonomy && ! $state['collection_term'] ) {
+                $args['post__in'] = array( 0 );
+            } else {
+                $args['tax_query'][] = array( 'taxonomy' => $taxonomy, 'field' => 'slug', 'terms' => $state[ $field ], 'include_children' => 'cc_category' === $taxonomy );
+            }
+        }
+    }
+    return cc_library_query( $args );
+}
+
+add_filter( 'posts_search', function ( $sql, $query ) {
+    $search = $query->get( 'cc_library_search' );
+    if ( ! is_string( $search ) || '' === $search ) {
+        return $sql;
+    }
+
+    global $wpdb;
+    $taxonomies = "tt.taxonomy IN ('cc_category','cc_tag')";
+    if ( cc_library_options()['collections'] ) {
+        $taxonomies .= " OR (tt.taxonomy = 'cc_collection' AND EXISTS (
+            SELECT 1 FROM {$wpdb->termmeta} visibility
+            WHERE visibility.term_id = tt.term_id AND visibility.meta_key = 'cc_collection_visibility'
+            AND visibility.meta_value = 'published'
+        ))";
+    }
+
+    preg_match_all( '/"([^"]+)"|([^\s"]+)/u', $search, $matches, PREG_SET_ORDER );
+    foreach ( array_slice( $matches, 0, 12 ) as $match ) {
+        $like = '%' . $wpdb->esc_like( $match[1] ?: $match[2] ) . '%';
+        $sql .= $wpdb->prepare(
+            " AND ({$wpdb->posts}.post_title LIKE %s OR {$wpdb->posts}.post_content LIKE %s OR {$wpdb->posts}.post_excerpt LIKE %s
+            OR EXISTS (SELECT 1 FROM {$wpdb->postmeta} pm
+                WHERE pm.post_id = {$wpdb->posts}.ID AND pm.meta_key IN ('cc_caption','cc_transcript') AND pm.meta_value LIKE %s)
+            OR EXISTS (SELECT 1 FROM {$wpdb->term_relationships} tr
+                JOIN {$wpdb->term_taxonomy} tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
+                JOIN {$wpdb->terms} t ON t.term_id = tt.term_id
+                WHERE tr.object_id = {$wpdb->posts}.ID AND ($taxonomies) AND t.name LIKE %s))",
+            $like, $like, $like, $like, $like
+        );
+    }
+    return $sql;
+}, 10, 2 );
+
+function cc_public_terms( $taxonomy, $extra = array() ) {
+    $args = array_merge( array( 'taxonomy' => $taxonomy, 'hide_empty' => false, 'cc_public_terms' => true ), $extra );
+    $terms = get_terms( $args );
+    return is_wp_error( $terms ) ? array() : $terms;
+}
+
+add_filter( 'terms_clauses', function ( $pieces, $taxonomies, $args ) {
+    if ( empty( $args['cc_public_terms'] ) ) {
+        return $pieces;
+    }
+
+    global $wpdb;
+    $pieces['where'] .= " AND EXISTS (SELECT 1 FROM {$wpdb->term_relationships} cc_tr
+        JOIN {$wpdb->posts} cc_p ON cc_p.ID = cc_tr.object_id
+        WHERE cc_tr.term_taxonomy_id = tt.term_taxonomy_id
+        AND cc_p.post_type = 'cc_comic' AND cc_p.post_status = 'publish' AND cc_p.post_password = '')";
+    if ( in_array( 'cc_collection', $taxonomies, true ) ) {
+        $pieces['where'] .= " AND EXISTS (SELECT 1 FROM {$wpdb->termmeta} cc_tm
+            WHERE cc_tm.term_id = t.term_id AND cc_tm.meta_key = 'cc_collection_visibility' AND cc_tm.meta_value = 'published')";
+    }
+    return $pieces;
+}, 10, 3 );
+
+function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts ) {
+    $options = cc_library_options();
+    $other   = cc_gallery_other_args( $scope );
+    $query   = wp_parse_url( $base, PHP_URL_QUERY );
+    $hidden  = array();
+    wp_parse_str( (string) $query, $hidden );
+    $hidden  = $other + $hidden;
+    if ( ! $scope ) {
+        $hidden['cc_view'] = 'gallery';
+    }
+    $clear = add_query_arg( $hidden, strtok( $base, '?' ) ) . $anchor;
+    ?>
+    <form class="cc-library-filters" method="get" action="<?php echo esc_url( strtok( $base, '?' ) . $anchor ); ?>">
+        <?php foreach ( $hidden as $key => $value ) : ?>
+            <input type="hidden" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $value ); ?>">
+        <?php endforeach; ?>
+        <?php if ( $options['filter_search'] ) : ?>
+            <label><?php esc_html_e( 'Search', 'comic-calendar' ); ?>
+                <input type="search" maxlength="200" name="<?php echo esc_attr( cc_gallery_key( $scope, 'search' ) ); ?>" value="<?php echo esc_attr( $state['search'] ); ?>" placeholder="<?php esc_attr_e( 'Search comics, captions and topics…', 'comic-calendar' ); ?>">
+            </label>
+        <?php endif; ?>
+        <?php
+        $labels = array( 'category' => __( 'Category', 'comic-calendar' ), 'tag' => __( 'Tag', 'comic-calendar' ), 'collection' => __( 'Collection', 'comic-calendar' ) );
+        foreach ( $labels as $field => $label ) :
+            if ( ! $options[ 'filter_' . $field ] || ! empty( $atts[ $field ] ) || ( 'collection' === $field && ! $options['collections'] ) ) {
+                continue;
+            }
+            $terms = cc_public_terms( 'cc_' . $field );
+            if ( ! $terms ) {
+                continue;
+            }
+            ?>
+            <label><?php echo esc_html( $label ); ?>
+                <select name="<?php echo esc_attr( cc_gallery_key( $scope, $field ) ); ?>">
+                    <option value=""><?php esc_html_e( 'All', 'comic-calendar' ); ?></option>
+                    <?php foreach ( $terms as $term ) : ?>
+                        <option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $state[ $field ], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        <?php endforeach; ?>
+        <?php if ( $options['filter_year'] && empty( $atts['year'] ) ) : ?>
+            <label><?php esc_html_e( 'Year', 'comic-calendar' ); ?>
+                <input type="number" min="1900" max="9999" name="<?php echo esc_attr( cc_gallery_key( $scope, 'filter_year' ) ); ?>" value="<?php echo esc_attr( $state['filter_year'] ?: '' ); ?>">
+            </label>
+        <?php endif; ?>
+        <label><?php esc_html_e( 'Sort', 'comic-calendar' ); ?>
+            <select name="<?php echo esc_attr( cc_gallery_key( $scope, 'sort' ) ); ?>">
+                <?php foreach ( cc_gallery_sort_labels( $state['collection_term'] ) as $key => $label ) : ?>
+                    <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $state['sort'], $key ); ?>><?php echo esc_html( $label ); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <?php if ( $options['picks'] && empty( $atts['featured'] ) ) : ?>
+            <label class="cc-gallery-check"><input type="checkbox" name="<?php echo esc_attr( cc_gallery_key( $scope, 'picks' ) ); ?>" value="1" <?php checked( $state['picks'] ); ?>> <?php echo esc_html( $options['picks_label'] ); ?></label>
+        <?php endif; ?>
+        <?php if ( $options['favorites'] ) : ?>
+            <label class="cc-gallery-check"><input type="checkbox" name="<?php echo esc_attr( cc_gallery_key( $scope, 'only_favorites' ) ); ?>" value="1" <?php checked( $state['only_favorites'] ); ?>> <?php esc_html_e( 'Reader Favorites only', 'comic-calendar' ); ?></label>
+        <?php endif; ?>
+        <button type="submit"><?php esc_html_e( 'Apply filters', 'comic-calendar' ); ?></button>
+        <a href="<?php echo esc_url( $clear ); ?>"><?php esc_html_e( 'Clear Filters', 'comic-calendar' ); ?></a>
+    </form>
+    <?php
+}
+
+function cc_library_gallery( $atts = array(), $scope = '', $base = '' ) {
+    $atts    = (array) $atts;
+    $base    = $base ?: cc_get_page_url();
+    $state   = cc_gallery_state( $atts, $scope );
+    $query   = cc_gallery_query( $state );
+    $page    = $state['gallery_page'];
+    $count   = $state['count'];
+    $id      = 'cc-gallery' . ( $scope ? '-' . $scope : '' );
+    $anchor  = '#' . $id;
+    $heading = $state['picks'] ? cc_library_options()['picks_label'] : cc_library_options()['gallery_label'];
+    if ( $state['collection_term'] ) {
+        $heading = $state['collection_term']->name;
+    }
+    $back    = $scope ? array() : cc_gallery_url_args( $state ) + array( 'cc_from_gallery' => '1' );
+    unset( $back['cc_view'] );
+
+    ob_start();
+    ?>
+    <section id="<?php echo esc_attr( $id ); ?>" class="cc-library-gallery">
+        <h2><?php echo esc_html( $heading ); ?></h2>
+        <?php if ( $state['collection_term'] ) {
+            echo cc_collection_intro( $state['collection_term'] );
+        } elseif ( ! $scope && ! $state['search'] && ! $state['picks'] && 1 === $page ) {
+            echo cc_collections_index( $base );
+        } ?>
+        <?php if ( $state['filters'] ) {
+            cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts );
+        } ?>
+        <?php if ( $query->posts ) : ?>
+            <?php if ( cc_library_options()['gallery_count'] ) : ?>
+                <p class="cc-library-count">
+                    <?php
+                    /* translators: 1: first result, 2: last result, 3: total results. */
+                    printf( esc_html__( 'Showing %1$s–%2$s of %3$s comics', 'comic-calendar' ), esc_html( number_format_i18n( ( $page - 1 ) * $count + 1 ) ), esc_html( number_format_i18n( min( $page * $count, $query->found_posts ) ) ), esc_html( number_format_i18n( $query->found_posts ) ) );
+                    ?>
+                </p>
+            <?php endif; ?>
+            <div class="cc-library-grid" data-cc-lightbox-group>
+                <?php foreach ( $query->posts as $comic ) {
+                    echo cc_library_tile( $comic->ID, array( 'date' => $state['dates'], 'enlarge' => $state['enlarge'], 'link_args' => $back ) );
+                } ?>
+            </div>
+        <?php else : ?>
+            <p><?php esc_html_e( 'No comics match your filters.', 'comic-calendar' ); ?></p>
+        <?php endif; ?>
+        <?php if ( $page > 1 || $page < $query->max_num_pages ) :
+            $other = cc_gallery_other_args( $scope );
+            ?>
+            <nav class="cc-library-strip-nav" aria-label="<?php esc_attr_e( 'Gallery pages', 'comic-calendar' ); ?>">
+                <?php if ( $page > 1 ) : ?>
+                    <a href="<?php echo esc_url( add_query_arg( $other + cc_gallery_url_args( $state, $scope, $page - 1 ), $base ) . $anchor ); ?>"><?php esc_html_e( 'Previous page', 'comic-calendar' ); ?></a>
+                <?php endif; ?>
+                <?php if ( $page < $query->max_num_pages ) : ?>
+                    <a href="<?php echo esc_url( add_query_arg( $other + cc_gallery_url_args( $state, $scope, $page + 1 ), $base ) . $anchor ); ?>"><?php esc_html_e( 'Next page', 'comic-calendar' ); ?></a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    </section>
+    <?php
+    return ob_get_clean();
+}
+
+function cc_gallery_shortcode_scope( $atts ) {
+    static $counter = 0;
+    static $used = array();
+    ++$counter;
+
+    $requested = substr( sanitize_key( $atts['instance'] ?? '' ), 0, 24 );
+    $scope     = $requested ?: 'gallery-' . $counter;
+    if ( isset( $used[ $scope ] ) ) {
+        $scope .= '-' . $counter;
+    }
+    $used[ $scope ] = true;
+    return $scope;
+}
+
+function cc_gallery_shortcode( $atts, $content = '', $tag = 'comic_gallery' ) {
+    $atts = (array) $atts;
+    if ( 'comic_editors_picks' === $tag ) {
+        if ( ! cc_library_options()['picks'] ) {
+            return '';
+        }
+        $atts['featured'] = '1';
+    }
+    $scope = cc_gallery_shortcode_scope( $atts );
+    return '<div class="cc-library">' . cc_library_gallery( $atts, $scope, cc_library_context_url() ) . '</div>';
+}
+add_shortcode( 'comic_gallery', 'cc_gallery_shortcode' );
+add_shortcode( 'comic_editors_picks', 'cc_gallery_shortcode' );
