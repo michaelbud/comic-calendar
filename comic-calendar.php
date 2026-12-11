@@ -28,6 +28,7 @@ require_once CC_PLUGIN_PATH . 'includes/cc-collections.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-discovery.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-sharing.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-appreciation.php';
+require_once CC_PLUGIN_PATH . 'includes/cc-editorial.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-shortcodes.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-seo.php';
 require_once CC_PLUGIN_PATH . 'includes/cc-widget-random.php';
@@ -40,6 +41,7 @@ if ( is_admin() ) {
     require_once CC_PLUGIN_PATH . 'admin/cc-featured.php';
     require_once CC_PLUGIN_PATH . 'admin/cc-collections.php';
     require_once CC_PLUGIN_PATH . 'admin/cc-appreciation.php';
+    require_once CC_PLUGIN_PATH . 'admin/cc-editorial.php';
 }
 
 // Activation: Register CPT/Rewrites and Flush

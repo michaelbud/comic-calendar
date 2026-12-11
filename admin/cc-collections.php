@@ -79,7 +79,8 @@ function cc_admin_media_field( $name, $id, $value ) {
 
 add_action( 'admin_enqueue_scripts', function () {
     $screen = get_current_screen();
-    if ( ! $screen || ( 'cc_collection' !== $screen->taxonomy && 'cc_book' !== $screen->post_type && 'content' !== cc_library_param( 'tab' ) ) ) {
+    $is_content_tab = 'cc-settings' === cc_library_param( 'page' ) && 'content' === cc_library_param( 'tab' );
+    if ( ! $screen || ( 'cc_collection' !== $screen->taxonomy && ! $is_content_tab ) ) {
         return;
     }
     wp_enqueue_media();

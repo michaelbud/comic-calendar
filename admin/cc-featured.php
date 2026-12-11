@@ -27,11 +27,13 @@ function cc_render_featured_metabox( $post ) {
 }
 
 function cc_save_featured_metabox( $post_id ) {
-    if ( ! isset( $_POST['cc_featured_nonce'] ) || ! wp_verify_nonce( $_POST['cc_featured_nonce'], 'cc_featured_save_' . $post_id ) ) {
+    $nonce = isset( $_POST['cc_featured_nonce'] ) && is_string( $_POST['cc_featured_nonce'] )
+        ? sanitize_text_field( wp_unslash( $_POST['cc_featured_nonce'] ) ) : '';
+    if ( ! wp_verify_nonce( $nonce, 'cc_featured_save_' . $post_id ) ) {
         return;
     }
 
-    if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+    if ( wp_is_post_autosave( $post_id ) || wp_is_post_revision( $post_id ) ) {
         return;
     }
 
@@ -39,12 +41,14 @@ function cc_save_featured_metabox( $post_id ) {
         return;
     }
 
-    $featured = isset( $_POST['cc_featured'] ) ? '1' : '0';
+    cc_set_comic_featured( $post_id, isset( $_POST['cc_featured'] ) && '1' === $_POST['cc_featured'] );
+}
 
-    if ( '1' === $featured ) {
-        update_post_meta( $post_id, 'cc_featured', $featured );
+function cc_set_comic_featured( $id, $featured ) {
+    if ( $featured ) {
+        update_post_meta( $id, 'cc_featured', '1' );
     } else {
-        delete_post_meta( $post_id, 'cc_featured' );
+        delete_post_meta( $id, 'cc_featured' );
     }
 }
 add_action( 'save_post_cc_comic', 'cc_save_featured_metabox' );
@@ -68,17 +72,23 @@ function cc_render_featured_column( $column, $post_id ) {
 
     $is_featured = get_post_meta( $post_id, 'cc_featured', true ) === '1';
     $icon_class  = $is_featured ? 'dashicons-star-filled' : 'dashicons-star-empty';
-    $sr_text     = $is_featured ? esc_html__( 'Unset as featured comic', 'comic-calendar' ) : esc_html__( 'Mark as featured comic', 'comic-calendar' );
+    $sr_text     = __( 'Featured comic', 'comic-calendar' );
+
+    if ( ! current_user_can( 'edit_post', $post_id ) ) {
+        echo $is_featured ? '<span class="dashicons dashicons-star-filled" role="img" aria-label="' . esc_attr( $sr_text ) . '"></span>' : '—';
+        return;
+    }
 
     printf(
-        '<button type="button" class="button-link cc-featured-toggle" data-post="%1$d" data-featured="%2$d" aria-pressed="%2$d">'
+        '<button type="button" class="button-link cc-featured-toggle" data-post="%1$d" data-featured="%2$d" aria-pressed="%5$s">'
         . '<span class="dashicons %3$s" aria-hidden="true"></span>'
         . '<span class="screen-reader-text">%4$s</span>'
         . '</button>',
         absint( $post_id ),
         $is_featured ? 1 : 0,
         esc_attr( $icon_class ),
-        esc_html( $sr_text )
+        esc_html( $sr_text ),
+        $is_featured ? 'true' : 'false'
     );
 }
 add_action( 'manage_cc_comic_posts_custom_column', 'cc_render_featured_column', 10, 2 );
@@ -108,6 +118,7 @@ function cc_enqueue_featured_column_assets( $hook ) {
         'ccFeatured',
         array(
             'nonce' => wp_create_nonce( 'cc_toggle_featured' ),
+            'error' => __( 'Unable to update featured status.', 'comic-calendar' ),
         )
     );
 }
@@ -118,13 +129,13 @@ function cc_handle_toggle_featured_ajax() {
         wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to update this comic.', 'comic-calendar' ) ) );
     }
 
-    $nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
+    $nonce = isset( $_POST['nonce'] ) && is_string( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
 
     if ( ! wp_verify_nonce( $nonce, 'cc_toggle_featured' ) ) {
         wp_send_json_error( array( 'message' => esc_html__( 'Invalid request. Please refresh and try again.', 'comic-calendar' ) ) );
     }
 
-    $post_id = isset( $_POST['postId'] ) ? absint( $_POST['postId'] ) : 0;
+    $post_id = isset( $_POST['postId'] ) && is_scalar( $_POST['postId'] ) ? absint( $_POST['postId'] ) : 0;
 
     if ( ! $post_id || 'cc_comic' !== get_post_type( $post_id ) ) {
         wp_send_json_error( array( 'message' => esc_html__( 'Invalid comic.', 'comic-calendar' ) ) );
@@ -133,14 +144,45 @@ function cc_handle_toggle_featured_ajax() {
     if ( ! current_user_can( 'edit_post', $post_id ) ) {
         wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to update this comic.', 'comic-calendar' ) ), 403 );
     }
-    $is_featured = get_post_meta( $post_id, 'cc_featured', true ) === '1';
+    $featured = isset( $_POST['featured'] ) && is_string( $_POST['featured'] )
+        ? '1' === $_POST['featured'] : '1' !== get_post_meta( $post_id, 'cc_featured', true );
+    cc_set_comic_featured( $post_id, $featured );
 
-    if ( $is_featured ) {
-        delete_post_meta( $post_id, 'cc_featured' );
-    } else {
-        update_post_meta( $post_id, 'cc_featured', '1' );
-    }
-
-    wp_send_json_success( array( 'featured' => $is_featured ? 0 : 1 ) );
+    wp_send_json_success( array( 'featured' => $featured ? 1 : 0 ) );
 }
 add_action( 'wp_ajax_cc_toggle_featured', 'cc_handle_toggle_featured_ajax' );
+
+add_filter( 'bulk_actions-edit-cc_comic', function ( $actions ) {
+    $actions['cc_mark_featured'] = __( 'Mark as featured', 'comic-calendar' );
+    $actions['cc_unmark_featured'] = __( 'Remove featured status', 'comic-calendar' );
+    return $actions;
+} );
+
+add_filter( 'handle_bulk_actions-edit-cc_comic', function ( $location, $action, $ids ) {
+    if ( ! in_array( $action, array( 'cc_mark_featured', 'cc_unmark_featured' ), true ) ) {
+        return $location;
+    }
+
+    $updated  = 0;
+    $featured = 'cc_mark_featured' === $action;
+    foreach ( wp_parse_id_list( $ids ) as $id ) {
+        if ( 'cc_comic' === get_post_type( $id ) && current_user_can( 'edit_post', $id ) ) {
+            cc_set_comic_featured( $id, $featured );
+            ++$updated;
+        }
+    }
+    return add_query_arg( 'cc_featured_updated', $updated, $location );
+}, 10, 3 );
+
+add_action( 'admin_notices', function () {
+    $screen = get_current_screen();
+    $count  = cc_library_param( 'cc_featured_updated', null );
+    if ( ! $screen || 'edit-cc_comic' !== $screen->id || null === $count ) {
+        return;
+    }
+    $count = absint( $count );
+    echo '<div class="notice notice-success is-dismissible"><p>';
+    /* translators: %s: number of comics updated. */
+    printf( esc_html( _n( 'Featured status updated for %s comic.', 'Featured status updated for %s comics.', $count, 'comic-calendar' ) ), esc_html( number_format_i18n( $count ) ) );
+    echo '</p></div>';
+} );

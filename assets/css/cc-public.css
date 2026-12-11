@@ -684,3 +684,24 @@ body.cc-lightbox-open { overflow:hidden; }
 .cc-appreciation [data-cc-vote-count] {
     font-size: .85em;
 }
+
+.cc-library .cc-books,
+.cc-library .cc-editorial-content {
+    border-top: 1px solid var(--cc-border, #ddd);
+    margin-top: var(--cc-section-gap, 32px);
+    padding-top: .75rem;
+}
+.cc-library .cc-books h2 {
+    font-size: 1.25em;
+}
+.cc-library .cc-editorial-content {
+    color: var(--cc-secondary, #666);
+    font-size: .875em;
+}
+.cc-library .cc-editorial-content h2 {
+    font-size: 1em;
+}
+.cc-library .cc-editorial-content img {
+    max-width: 100%;
+    height: auto;
+}

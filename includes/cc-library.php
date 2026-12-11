@@ -277,7 +277,7 @@ function cc_library_render() {
         $html .= cc_library_latest( $id ?: cc_resolve_current_comic_id() );
     }
 
-    return $html . '</div>';
+    return $html . cc_books_render() . cc_editorial_footer() . '</div>';
 }
 
 function cc_latest_shortcode() {
