@@ -81,6 +81,7 @@ jobs:
           python -m playwright install --with-deps chromium
           curl --fail --silent --show-error --location https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.3/axe.min.js -o "$RUNNER_TEMP/cc-axe.js"
           CC_AXE_JS="$RUNNER_TEMP/cc-axe.js" python tests/browser.py
+          python tests/editorial_tools.py
       - name: Verify deactivate, reactivate and rollback
         run: |
           wp --path="$CC_WORDPRESS" plugin deactivate comic-calendar

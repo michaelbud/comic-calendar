@@ -23,6 +23,8 @@ The PHP syntax suite runs against both PHP versions. JavaScript syntax is checke
 - Correct MIME type and canonical links in previews, filtered robots directives, native comic sitemaps and the native curated-collection sitemap.
 - With 2,500 generated comics, the Gallery returned one 24-item page and the monthly query returned only its 28 requested dates. The fixture script removed its generated comics after the run.
 
+The editorial Tools suite exercises CSV and ZIP downloads, taxonomy exports, column mapping, dry runs, approvals, selective updates, conflict handling and rollback through WordPress. The CSV files are checked with a standards-compliant parser. Desktop Excel and Google Sheets were not opened during automated validation.
+
 ## Run the suites
 
 Install WordPress on a disposable local database and set `WP_ENVIRONMENT_TYPE` to `local` or `development`. Set pretty permalinks and the site timezone. Activate Comic Calendar then seed the test site and flush rewrites.
@@ -41,6 +43,7 @@ Install Playwright for Python and Chromium, then run the browser suite on the sa
 composer install
 composer lint
 python tests/browser.py
+python tests/editorial_tools.py
 CC_SEED_TEST_FIXTURES=1 wp eval-file tests/scale.php
 bash scripts/package.sh /path/to/comic-calendar.zip
 ```

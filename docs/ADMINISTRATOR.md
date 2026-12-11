@@ -54,6 +54,10 @@ Enable **Reader Favorites** under Discovery to show emoji reactions below each c
 
 Under **Comics → Reader Appreciation**, administrators can review the count for each reaction and confirm a reset for an individual comic. The All Comics screen can sort by laugh count. Turning off the feature keeps the recorded reactions. [Storage, rate limiting, and privacy](ARCHITECTURE.md)
 
+## Bulk editorial management
+
+Open **Comics → Tools** to export comics or artwork, preview and apply a metadata CSV, manage the taxonomy, and recover from the import history. [Editorial tools guide](EDITORIAL-TOOLS.md)
+
 ## Books and editorial content
 
 Enable **Book promotion** in Additional content. In **Comics → Books**, create entries with a title, short description, featured cover, purchase link and button label. Publication date is optional. Use the native Order field to arrange the titles, with lower values first.

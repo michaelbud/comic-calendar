@@ -896,6 +896,8 @@ Keep copyright notices and disclaimers discreet.
 
 Allow appropriate sanitization and limited safe HTML for editorial content.
 
+> The companion [Bulk Editorial Management, CSV Import and Export specification](SPECIFICATION-IMPORT-EXPORT.md) extends WordPress administration with Comics → Tools.
+
 ## 20. Book promotion and printed collections
 
 Introduce an optional book promotion component.
