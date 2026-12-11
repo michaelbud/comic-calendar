@@ -203,6 +203,7 @@ function cc_render_mini_month( $year, $month, $date_map, $current_date, $base_ur
                 $classes = [];
                 if ( $has_comic  ) $classes[] = 'cc-has-comic';
                 if ( $is_current ) $classes[] = 'cc-current-day';
+                if ( $date_str === $today ) $classes[] = 'cc-actual-today';
                 $is_missed = ! $has_comic && $date_str < $today;
                 if ( $is_missed ) $classes[] = 'cc-missed';
                 $class_str = $classes ? implode( ' ', $classes ) : '';
@@ -356,6 +357,7 @@ function cc_render_month_grid( $all_ids, $current_date, $base_url ) {
         $date_str = sprintf( '%s-%02d', $target_month, $d );
         $is_missed = ! $is_active && $date_str < $today;
         $class = $is_curr ? 'cc-today' : '';
+        if ( $date_str === $today ) $class .= ' cc-actual-today';
         if ( $is_missed ) $class .= ' cc-missed';
 
         $html .= '<td class="' . esc_attr( trim( $class ) ) . '">';

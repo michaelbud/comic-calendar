@@ -130,6 +130,9 @@ function cc_handle_toggle_featured_ajax() {
         wp_send_json_error( array( 'message' => esc_html__( 'Invalid comic.', 'comic-calendar' ) ) );
     }
 
+    if ( ! current_user_can( 'edit_post', $post_id ) ) {
+        wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to update this comic.', 'comic-calendar' ) ), 403 );
+    }
     $is_featured = get_post_meta( $post_id, 'cc_featured', true ) === '1';
 
     if ( $is_featured ) {
