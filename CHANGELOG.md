@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.1
+
+- Added Comics → Tools with filtered CSV and artwork export, taxonomy management, previewed metadata imports, reports, and field-level rollback.
+- Added four reader reactions below the comic and carried earlier appreciation votes forward as laugh reactions.
+- Refined Gallery metadata sizing, Calendar navigation and published dates, library branding, and copyright presentation.
+
 ## 3.0.0
 
 ### Library and editorial presentation
@@ -22,7 +28,6 @@
 
 - Organized settings into seven sections. Added per-comic caption visibility, attribution, collection editing, artwork and caption list columns, filters and featured bulk actions.
 - Added private book entries and configurable editorial content sections.
-- Added Comics → Tools with filtered CSV and artwork export, taxonomy management, previewed metadata imports, reports, and field-level rollback.
 - Kept the display page, comic IDs, stored settings and widget instances. Preserved monthly and annual shortcodes, numeric and legacy routes, and social metadata behavior.
 - Added canonical and sitemap handling for public comics, indexing rules for filtered discovery, and integrations for Yoast SEO and Rank Math.
 - Added PHP and browser test workflows and guarded fixtures for disposable installations.

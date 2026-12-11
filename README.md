@@ -2,7 +2,7 @@
 
 Comic Calendar is a WordPress plugin for publishing and browsing editorial cartoons. It keeps each comic at a stable URL and brings Latest Comic, Gallery, and Calendar together in an optional editorial library.
 
-Version 3.0.0 is prepared as a release candidate for publisher review.
+Version 3.0.1 is the publisher review build.
 
 ## Requirements
 
@@ -21,6 +21,7 @@ On an existing site, back up the database and the 2.5.2 plugin directory before 
 ## Documentation
 
 - Configure appearance, calendar states, discovery and publishing. [Administrator guide](docs/ADMINISTRATOR.md)
+- Export comics and artwork, import reviewed metadata, and manage the taxonomy. [Editorial tools guide](docs/EDITORIAL-TOOLS.md)
 - Insert library views, collections and books, or configure the Random Comic widget. [Shortcodes and widgets](docs/SHORTCODES-AND-WIDGETS.md)
 - See how URL routing, anonymous votes, caches and upgrade compatibility work. [Architecture and known limitations](docs/ARCHITECTURE.md)
 - Review changes and verification. [Changelog](CHANGELOG.md) · [Test results](docs/TESTING.md) · [Implementation tracker](docs/IMPLEMENTATION-TRACKER.md)
