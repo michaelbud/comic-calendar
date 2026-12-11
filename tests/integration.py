@@ -222,6 +222,37 @@ def discovery(ids):
     print("PASS related comics, archive restrictions and DST, books and editorial footer")
 
 
+def embedded_components(ids):
+    observed = json.loads(wp("eval", '''
+        $out = array();
+        foreach ( array(
+            'latest' => '[comic_latest]',
+            'random' => '[comic_random count="2"]',
+            'picks' => '[comic_editors_picks]',
+            'archive' => '[comic_from_archives]',
+            'collection' => '[comic_collection slug="test-desk"]',
+            'hidden' => '[comic_collection slug="hidden-annual"]',
+            'favorites' => '[comic_reader_favorites]',
+            'books' => '[comic_books]',
+        ) as $name => $shortcode ) {
+            $out[$name] = do_shortcode( $shortcode );
+        }
+        ob_start();
+        the_widget( 'CC_Random_Comic_Widget', array( 'comic_selection' => 'featured',
+            'comic_count' => 2, 'comic_spacing' => 13, 'title' => 'Widget fixture' ) );
+        $out['widget'] = ob_get_clean();
+        echo wp_json_encode( $out );
+    '''))
+    for name, markup in {
+        "latest": "The Last Word", "random": "cc-discovery-section", "picks": "A Balanced Approach",
+        "archive": "From the Archives", "collection": "Published Collection",
+        "favorites": "Forecast, with Cloud Cover", "books": "Proof Copy", "widget": "gap:13px",
+    }.items():
+        assert markup in observed[name], name
+    assert observed["hidden"] == "" and detail(ids["leap_two"]) in observed["widget"]
+    print("PASS additional shortcodes, collection visibility and existing widget count and spacing")
+
+
 def plain_permalinks(ids):
     wp("option", "update", "permalink_structure", "")
     wp("rewrite", "flush")
@@ -257,11 +288,14 @@ def main():
         archive=1, related=1, sharing=1, lightbox_share=1, favorites=1, favorites_counts=1,
         books=1, copyright_text="Sample copyright",
     )
+    saved = json.loads(wp("option", "get", "cc_library_options", "--format=json"))
+    assert saved["enabled"] == 1, "The fixture site's Editorial Library setting did not persist"
     wp("eval", "global $wpdb; list( , $table ) = cc_appreciation_tables(); $wpdb->query( \"DELETE FROM $table\" );")
     browsing(ids)
     seo(ids)
     discovery(ids)
     engagement(ids)
+    embedded_components(ids)
     plain_permalinks(ids)
 
 

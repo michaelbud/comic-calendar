@@ -3,7 +3,6 @@ name: Comic Calendar checks
 on:
   push:
     branches:
-      - feature/comic-calendar-3.0
       - main
   pull_request:
 
@@ -69,6 +68,7 @@ jobs:
         run: |
           python tests/integration.py --legacy --save "$RUNNER_TEMP/cc-legacy.json"
           ln -sfn "$GITHUB_WORKSPACE" "$CC_WORDPRESS/wp-content/plugins/comic-calendar"
+          bash tests/serve.sh
           python tests/integration.py --legacy --compare "$RUNNER_TEMP/cc-legacy.json"
           CC_SEED_TEST_FIXTURES=1 wp --path="$CC_WORDPRESS" eval-file tests/fixtures.php
           wp --path="$CC_WORDPRESS" rewrite flush
@@ -89,6 +89,7 @@ jobs:
           python tests/integration.py --legacy --compare "$RUNNER_TEMP/cc-legacy.json"
           ln -sfn "$CC_LEGACY" "$CC_WORDPRESS/wp-content/plugins/comic-calendar"
           wp --path="$CC_WORDPRESS" rewrite flush
+          bash tests/serve.sh
           python tests/integration.py --legacy --compare "$RUNNER_TEMP/cc-legacy.json"
   package:
     name: Installable ZIP

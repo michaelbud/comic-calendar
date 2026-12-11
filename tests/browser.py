@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import secrets
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -174,7 +175,16 @@ def admin(page, ids, destination):
     browser_open(page, SETTINGS + "gallery")
     expect(page.locator("#cc-setting-per_page")).to_have_value("2")
     browser_open(page, "/wp-admin/edit.php?post_type=cc_comic&page=cc-appreciation")
-    expect(page.get_by_role("link", name="Forecast, with Cloud Cover")).to_be_visible()
+    report = page.get_by_role("row").filter(has_text="Forecast, with Cloud Cover")
+    expect(report).to_be_visible()
+    report.get_by_role("link", name="Reset…").click()
+    expect(page.get_by_role("button", name="Confirm reset")).to_be_visible()
+    page.get_by_role("link", name="Cancel").click()
+    expect(report).to_be_visible()
+    report.get_by_role("link", name="Reset…").click()
+    page.get_by_role("button", name="Confirm reset").click()
+    expect(page.get_by_text("Appreciation was reset.")).to_be_visible()
+    expect(report).to_have_count(0)
 
     browser_open(page, "/wp-admin/edit.php?post_type=cc_comic")
     item = page.locator("#post-" + str(ids["oldest"]))
@@ -184,6 +194,30 @@ def admin(page, ids, destination):
         page.locator("#bulk-action-selector-top").select_option(action)
         page.locator("#doaction").click()
         expect(item.locator(".cc-featured-toggle")).to_have_attribute("aria-pressed", status)
+
+
+def contributor_check(browser, ids):
+    username = "cc_contributor"
+    password = secrets.token_hex(20)
+    existing = json.loads(wp("user", "list", "--search=cc_contributor", "--format=json"))
+    if existing:
+        wp("user", "update", username, "--user_pass=" + password)
+    else:
+        wp("user", "create", username, "contributor@example.test", "--role=contributor", "--user_pass=" + password)
+    page = browser.new_page()
+    browser_open(page, "/wp-login.php")
+    page.locator("#user_login").fill(username)
+    page.locator("#user_pass").fill(password)
+    page.locator("#wp-submit").click()
+    expect(page.locator("#wpadminbar")).to_be_visible()
+    browser_open(page, "/wp-admin/edit.php?post_type=cc_comic")
+    nonce = page.evaluate("ccFeatured.nonce")
+    reply = page.request.post(BASE + "/wp-admin/admin-ajax.php", form={
+        "action": "cc_toggle_featured", "nonce": nonce, "postId": str(ids["latest"]), "featured": "0"
+    })
+    assert reply.status == 403 and not reply.json()["success"]
+    assert wp("post", "meta", "get", str(ids["latest"]), "cc_featured") == "1"
+    page.close()
 
 
 def main():
@@ -203,6 +237,7 @@ def main():
         print("PASS touch navigation and JavaScript-disabled browsing")
         screenshots(page, destination)
         admin(page, ids, destination)
+        contributor_check(browser, ids)
         assert not errors, errors
         browser.close()
         print("PASS browser history, keyboard and touch, no-JS views, layouts, presets, sharing and administration")
