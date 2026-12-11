@@ -16,7 +16,10 @@ function cc_library_param( $key, $default = '' ) {
 }
 
 function cc_library_explicit_id() {
-    if ( get_query_var( 'cc_comic_id' ) ) return absint( get_query_var( 'cc_comic_id' ) );
+    if ( get_query_var( 'cc_comic_id' ) ) {
+        $raw = (string) get_query_var( 'cc_comic_id' );
+        return ctype_digit( $raw ) && (int) $raw > 0 ? (int) $raw : -1;
+    }
     foreach ( array( 'cc_comic_id', 'comic' ) as $key ) {
         if ( isset( $_GET[ $key ] ) ) {
             $raw = cc_library_param( $key );
@@ -27,6 +30,7 @@ function cc_library_explicit_id() {
 }
 
 function cc_library_public( $id ) {
+    if ( (int) $id <= 0 ) return false;
     $p = get_post( $id );
     return $p && 'cc_comic' === $p->post_type && 'publish' === $p->post_status && '' === $p->post_password;
 }
@@ -62,7 +66,7 @@ function cc_library_star( $id ) {
     return '1' === get_post_meta( $id, 'cc_featured', true ) ? '<span class="cc-library-star">★ ' . esc_html( cc_library_options()['star_label'] ) . '</span>' : '';
 }
 
-function cc_library_image( $id, $size = 'large', $primary = false ) {
+function cc_library_image( $id, $size = 'full', $primary = false ) {
     $attachment = get_post_thumbnail_id( $id );
     if ( ! $attachment ) return '';
     return wp_get_attachment_image( $attachment, $size, false, array(
@@ -149,7 +153,7 @@ function cc_library_latest( $id = 0 ) {
         </figure><?php endif; ?>
         <nav class="cc-library-strip-nav" aria-label="Comic navigation"><?php
         foreach ( array( 'First' => $first->posts[0]->ID, 'Previous' => cc_library_neighbor( $id, true ), 'Random Laugh' => $random->posts ? $random->posts[0]->ID : 0, 'Next' => cc_library_neighbor( $id, false ), 'Latest' => $last->posts[0]->ID ) as $label => $target ) {
-            if ( $target && $target !== $id ) echo '<a href="' . esc_url( cc_get_comic_pretty_url( $target ) ) . '">' . esc_html( $label ) . '</a>';
+            if ( $target && (int) $target !== (int) $id ) echo '<a href="' . esc_url( cc_get_comic_pretty_url( $target ) ) . '">' . esc_html( $label ) . '</a>';
             else echo '<span aria-disabled="true">' . esc_html( $label ) . '</span>';
         } ?></nav>
     </article>
