@@ -18,7 +18,7 @@ function cc_calendar_pager_link( $url, $label, $text, $link_class = '' ) {
 	return '<a class="' . esc_attr( $link_class ) . '" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $label ) . '">' . esc_html( $text ) . '</a>';
 }
 
-function cc_calendar_legend() {
+function cc_calendar_legend( $filtered = false ) {
 	if ( ! cc_library_options()['calendar_legend'] ) {
 		return '';
 	}
@@ -28,7 +28,7 @@ function cc_calendar_legend() {
 		'published' => __( 'Comic published', 'comic-calendar' ),
 		'starred'   => cc_library_options()['star_label'],
 	);
-	if ( cc_library_options()['missed'] ) {
+	if ( ! $filtered && cc_library_options()['missed'] ) {
 		$states['missed'] = __( 'No comic published', 'comic-calendar' );
 	}
 	$symbols = array(
@@ -55,8 +55,13 @@ function cc_library_calendar( $base = '' ) {
 	$default_year = $selected_id ? cc_calendar_year( get_post_time( 'Y', false, $selected_id ), $current_year ) : $current_year;
 	$month        = cc_calendar_month( cc_library_param( 'cc_month' ) );
 	$year         = cc_calendar_year( cc_library_param( 'cc_year' ), $month ? $month->format( 'Y' ) : $default_year );
-	$dates        = cc_calendar_posts_by_day( $year );
+	$collection   = cc_collection_by_slug( sanitize_title( cc_library_param( 'cc_collection' ) ) );
+	$dates        = cc_calendar_posts_by_day( $year, 0, $collection ? $collection->term_id : 0 );
 	$keep         = $selected_id ? array( 'cc_selected' => $selected_id ) : array();
+	$year_args    = $keep + array( 'cc_year' => $year );
+	if ( $collection ) {
+		$keep['cc_collection'] = $collection->slug;
+	}
 	$prev_url     = $year > 1900 ? cc_library_url( 'calendar', $keep + array( 'cc_year' => $year - 1 ), $base ) : '';
 	$next_url     = $year < 9999 ? cc_library_url( 'calendar', $keep + array( 'cc_year' => $year + 1 ), $base ) : '';
 
@@ -69,10 +74,17 @@ function cc_library_calendar( $base = '' ) {
 			<strong class="cc-calendar-period"><?php echo esc_html( $year ); ?></strong>
 			<?php echo cc_calendar_pager_link( $next_url, __( 'Next year', 'comic-calendar' ), is_rtl() ? '←' : '→' ); ?>
 		</nav>
-		<?php echo cc_calendar_legend(); ?>
+		<?php echo cc_collections_index( $base, 'cc-calendar-controls', 'calendar', $year_args, $collection ? $collection->slug : '' ); ?>
+		<?php if ( $collection ) : ?>
+			<h3><?php echo esc_html( $collection->name ); ?></h3>
+			<?php if ( ! $dates ) : ?>
+				<p><?php esc_html_e( 'No comics in this collection were published this year.', 'comic-calendar' ); ?></p>
+			<?php endif; ?>
+		<?php endif; ?>
+		<?php echo cc_calendar_legend( (bool) $collection ); ?>
 		<div class="cc-library-months">
 			<?php for ( $number = 1; $number <= 12; ++$number ) : ?>
-				<?php echo cc_calendar_month_grid( $year, $number, $dates, $selected_id, 'library' ); ?>
+				<?php echo cc_calendar_month_grid( $year, $number, $dates, $selected_id, 'library', (bool) $collection ); ?>
 			<?php endfor; ?>
 		</div>
 	</section>
@@ -80,9 +92,12 @@ function cc_library_calendar( $base = '' ) {
 	return ob_get_clean();
 }
 
-function cc_calendar_month_grid( $year, $month, $dates, $selected_id, $layout ) {
+function cc_calendar_month_grid( $year, $month, $dates, $selected_id, $layout, $filtered = false ) {
 	global $wp_locale;
 	$options = cc_library_options();
+	if ( $filtered ) {
+		$options['missed'] = false;
+	}
 	$modern  = 'library' === $layout;
 	$annual  = 'year' === $layout;
 	$start   = new DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $month ), wp_timezone() );

@@ -757,12 +757,18 @@ body.cc-lightbox-open { overflow:hidden; }
 .cc-reaction-emoji {
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
+.cc-comic-actions .cc-reaction-emoji {
+    font-size: 3.375rem;
+}
 .cc-reaction-buttons button:disabled {
     cursor: default;
 }
 .cc-reaction-buttons .cc-reaction-count {
     font-size: .75rem;
     font-variant-numeric: tabular-nums;
+}
+.cc-comic-actions .cc-reaction-buttons .cc-reaction-count {
+    font-size: 1.25rem;
 }
 .cc-reaction-buttons button[aria-pressed="true"],
 .cc-reaction-buttons button:enabled:hover {

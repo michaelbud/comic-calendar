@@ -84,8 +84,7 @@ function cc_settings_fields() {
 			'related_images'   => array( 'checkbox', __( 'Include artwork for related comics', 'comic-calendar' ) ),
 		),
 		'discovery' => array(
-			'picks'               => array( 'checkbox', __( 'Enable the Editor’s Picks collection and Gallery filter', 'comic-calendar' ) ),
-			'picks_label'         => array( 'label', __( 'Editor’s Picks collection title', 'comic-calendar' ) ),
+			'picks'               => array( 'checkbox', __( 'Enable the public Editor’s Picks collection', 'comic-calendar' ) ),
 			'star_label'          => array( 'label', __( 'Featured comic designation', 'comic-calendar' ) ),
 			'collections'         => array( 'checkbox', __( 'Enable public curated collections', 'comic-calendar' ) ),
 			'archive'             => array( 'checkbox', __( 'Enable From the Archives', 'comic-calendar' ) ),

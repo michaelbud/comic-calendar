@@ -91,7 +91,7 @@ function cc_related_ids( $id, $exclude = array() ) {
 	}
 	$term_taxonomy_ids = array();
 	foreach ( $terms as $term ) {
-		if ( 'cc_collection' !== $term->taxonomy || cc_collection_is_public( $term->term_id ) ) {
+		if ( 'cc_collection' !== $term->taxonomy || ( (int) $term->term_id !== cc_editor_picks_collection_id() && cc_collection_is_public( $term->term_id ) ) ) {
 			$term_taxonomy_ids[] = (int) $term->term_taxonomy_id;
 		}
 	}
@@ -193,14 +193,15 @@ function cc_discovery_sections( $id ) {
 	if ( $archive ) {
 		return $html . cc_archive_section( $archive, array_merge( array( $id ), $related ) );
 	}
-	if ( $options['picks'] && $options['gallery'] && cc_library_ids(
+	$picks = cc_editor_picks_collection();
+	if ( $picks instanceof WP_Term && cc_collection_is_public( $picks->term_id ) && $options['gallery'] && cc_library_ids(
 		array(
 			'meta_key'     => 'cc_featured',
 			'meta_value'   => '1',
 			'post__not_in' => array( $id ),
 		)
 	) ) {
-		$html .= '<p class="cc-discovery-section"><a href="' . esc_url( cc_library_url( 'gallery', array( 'cc_picks' => '1' ) ) ) . '">' . esc_html( $options['picks_label'] ) . '</a></p>';
+		$html .= '<p class="cc-discovery-section"><a href="' . esc_url( cc_collection_url( $picks ) ) . '">' . esc_html( $picks->name ) . '</a></p>';
 	}
 	return $html;
 }

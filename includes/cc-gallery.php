@@ -53,6 +53,7 @@ function cc_gallery_state( $atts = array(), $scope = '' ) {
 		$data[ $field ] = cc_library_param( cc_gallery_key( $scope, $field ) );
 	}
 
+	$picks_id   = cc_editor_picks_collection_id();
 	$slug       = sanitize_title( $atts['collection'] ?: $data['collection'] );
 	$collection = cc_collection_by_slug( $slug );
 	$sorts      = cc_gallery_sort_labels( $collection );
@@ -69,7 +70,7 @@ function cc_gallery_state( $atts = array(), $scope = '' ) {
 		'filter_year'     => cc_calendar_year( $year, 0 ),
 		'sort'            => isset( $sorts[ $sort ] ) ? $sort : 'newest',
 		'default_sort'    => isset( $sorts[ $default ] ) ? $default : 'newest',
-		'picks'           => '1' === (string) $atts['featured'] || ( $options['picks'] && '1' === $data['picks'] ),
+		'picks'           => '1' === (string) $atts['featured'] || ( $options['picks'] && '1' === $data['picks'] && ( ! $picks_id || cc_collection_is_public( $picks_id ) ) ),
 		'only_favorites'  => $options['favorites'] && '1' === $data['only_favorites'],
 		'gallery_page'    => max( 1, min( 100000, absint( $data['gallery_page'] ) ) ),
 		'count'           => max( 1, min( 100, absint( $atts['count'] ?: $options['per_page'] ) ) ),
@@ -155,12 +156,22 @@ function cc_gallery_query( $state ) {
 		$args['date_query'] = cc_calendar_date_query( $state['filter_year'] );
 	}
 	if ( $state['picks'] ) {
-		$args['meta_query'] = array(
-			array(
-				'key'   => 'cc_featured',
-				'value' => '1',
-			),
-		);
+		$picks_id = cc_editor_picks_collection_id();
+		if ( $picks_id ) {
+			$args['tax_query'][] = array(
+				'taxonomy'         => 'cc_collection',
+				'field'            => 'term_id',
+				'terms'            => $picks_id,
+				'include_children' => false,
+			);
+		} else {
+			$args['meta_query'] = array(
+				array(
+					'key'   => 'cc_featured',
+					'value' => '1',
+				),
+			);
+		}
 	}
 	foreach ( array(
 		'cc_category'   => 'category',
@@ -193,8 +204,17 @@ add_filter(
 
 		global $wpdb;
 		$taxonomies = "tt.taxonomy IN ('cc_category','cc_tag')";
-		if ( cc_library_options()['collections'] ) {
-			$taxonomies .= " OR (tt.taxonomy = 'cc_collection' AND EXISTS (
+		$options = cc_library_options();
+		if ( $options['collections'] || $options['picks'] ) {
+			$picks_id = cc_editor_picks_collection_id();
+			$enabled  = $wpdb->prepare(
+				'((tt.term_id = %d AND %d = 1) OR (tt.term_id <> %d AND %d = 1))',
+				$picks_id,
+				(int) (bool) $options['picks'],
+				$picks_id,
+				(int) (bool) $options['collections']
+			);
+			$taxonomies .= " OR (tt.taxonomy = 'cc_collection' AND $enabled AND EXISTS (
             SELECT 1 FROM {$wpdb->termmeta} visibility
             WHERE visibility.term_id = tt.term_id AND visibility.meta_key = 'cc_collection_visibility'
             AND visibility.meta_value = 'published'
@@ -234,6 +254,18 @@ function cc_public_terms( $taxonomy, $extra = array() ) {
 		),
 		$extra
 	);
+	if ( 'cc_collection' === $taxonomy ) {
+		$options  = cc_library_options();
+		$picks_id = cc_editor_picks_collection_id();
+		if ( ! $options['collections'] ) {
+			if ( ! $options['picks'] || ! $picks_id ) {
+				return 'count' === ( $args['fields'] ?? '' ) ? 0 : array();
+			}
+			$args['include'] = array( $picks_id );
+		} elseif ( ! $options['picks'] && $picks_id ) {
+			$args['exclude'] = array( $picks_id );
+		}
+	}
 	$terms = get_terms( $args );
 	return is_wp_error( $terms ) ? array() : $terms;
 }
@@ -325,7 +357,7 @@ function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts, $show_co
 
 			<?php
 			if ( $show_collections ) {
-				echo cc_collections_index( $base, $group );
+				echo cc_collections_index( $base, $group, 'gallery', array(), $state['collection'] );
 			}
 			if ( $active || $state['search'] || $state['gallery_page'] > 1 ) :
 				?>
@@ -346,10 +378,10 @@ function cc_gallery_filter_fields( $state, $scope, $atts, $options, $group ) {
 	<div class="cc-gallery-field-grid">
 		<?php
 		foreach ( $labels as $field => $label ) :
-			if ( ! $options[ 'filter_' . $field ] || ! empty( $atts[ $field ] ) || ( 'collection' === $field && ! $options['collections'] ) ) {
+			if ( ! $options[ 'filter_' . $field ] || ! empty( $atts[ $field ] ) ) {
 				continue;
 			}
-			$terms = cc_public_terms( 'cc_' . $field );
+			$terms = 'collection' === $field ? cc_available_collections() : cc_public_terms( 'cc_' . $field );
 			if ( ! $terms ) {
 				continue;
 			}
@@ -381,10 +413,13 @@ function cc_gallery_filter_fields( $state, $scope, $atts, $options, $group ) {
 		</div>
 	</div>
 	<div class="cc-gallery-apply">
-		<?php if ( ( $options['picks'] && empty( $atts['featured'] ) ) || $options['favorites'] ) : ?>
+		<?php
+		$show_picks = cc_collection_is_public( cc_editor_picks_collection_id() ) && empty( $atts['featured'] ) && ( $state['picks'] || ! $options['filter_collection'] || ! empty( $atts['collection'] ) );
+		if ( $show_picks || $options['favorites'] ) :
+			?>
 			<div class="cc-gallery-checks">
-				<?php if ( $options['picks'] && empty( $atts['featured'] ) ) : ?>
-					<label><input type="checkbox" name="<?php echo esc_attr( cc_gallery_key( $scope, 'picks' ) ); ?>" value="1" <?php checked( $state['picks'] ); ?>> <?php echo esc_html( $options['picks_label'] ); ?></label>
+				<?php if ( $show_picks ) : ?>
+					<label><input type="checkbox" name="<?php echo esc_attr( cc_gallery_key( $scope, 'picks' ) ); ?>" value="1" <?php checked( $state['picks'] ); ?>> <?php echo esc_html( cc_editor_picks_label() ); ?></label>
 				<?php endif; ?>
 				<?php if ( $options['favorites'] ) : ?>
 					<label><input type="checkbox" name="<?php echo esc_attr( cc_gallery_key( $scope, 'only_favorites' ) ); ?>" value="1" <?php checked( $state['only_favorites'] ); ?>> <?php esc_html_e( 'Reader Favorites only', 'comic-calendar' ); ?></label>
@@ -406,7 +441,7 @@ function cc_library_gallery( $atts = array(), $scope = '', $base = '' ) {
 	$id      = 'cc-gallery' . ( $scope ? '-' . $scope : '' );
 	$anchor  = '#' . $id;
 	$options = cc_library_options();
-	$heading = $state['picks'] ? $options['picks_label'] : $options['gallery_label'];
+	$heading = $state['picks'] ? cc_editor_picks_label() : $options['gallery_label'];
 	if ( $state['collection_term'] ) {
 		$heading = $state['collection_term']->name;
 	}
@@ -432,7 +467,7 @@ function cc_library_gallery( $atts = array(), $scope = '', $base = '' ) {
 			echo cc_collection_intro( $state['collection_term'] );
 		}
 		if ( $state['filters'] ) {
-			$show_collections = ! $scope && ! $state['collection_term'] && ! $state['search'] && ! $state['picks'] && 1 === $page;
+			$show_collections = ! $scope;
 			cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts, $show_collections );
 		}
 		?>
@@ -495,7 +530,7 @@ function cc_gallery_shortcode_scope( $atts ) {
 function cc_gallery_shortcode( $atts, $content = '', $tag = 'comic_gallery' ) {
 	$atts = (array) $atts;
 	if ( 'comic_editors_picks' === $tag ) {
-		if ( ! cc_library_options()['picks'] ) {
+		if ( ! cc_collection_is_public( cc_editor_picks_collection_id() ) ) {
 			return '';
 		}
 		$atts['featured'] = '1';

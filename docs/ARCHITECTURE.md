@@ -2,7 +2,7 @@
 
 ## Data and public query rules
 
-Comics remain `cc_comic` posts. `cc_featured` remains the featured flag. Caption, transcript, visibility and attribution use additive post meta. Comic categories, tags and curated collections use dedicated taxonomies. Collections use the native term name, slug and description with term meta for visibility, cover, featured rank and manual order. Books are private editorial posts displayed through an enabled library component.
+Comics remain `cc_comic` posts. Editor’s Picks membership is stored in the collection taxonomy and mirrored to `cc_featured` for existing widgets and featured queries. Caption, transcript, visibility and attribution use additive post meta. Comic categories, tags and curated collections use dedicated taxonomies. Collections use the native term name, slug and description with term meta for visibility, cover, featured rank and manual order. Books are private editorial posts displayed through an enabled library component.
 
 Library queries require published, password-free comics. A restricted or invalid comic ID on the configured display page returns HTTP 404. Collection term lookups and discovery queries enforce explicit Published visibility, and collection management remains in the authenticated WordPress editor.
 

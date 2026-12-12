@@ -110,6 +110,8 @@ def browsing(ids):
     html(LIBRARY + "?cc_view=gallery", "Showing 1–2 of 6 comics", "Next page")
     html(LIBRARY + "?cc_view=gallery&cc_gallery_page=2", "Showing 3–4 of 6 comics", "Previous page")
     html(LIBRARY + "?cc_view=gallery&cc_picks=1", "Showing 1–2 of 2 comics", "The Last Word", "A Balanced Approach")
+    html(LIBRARY + "?cc_view=gallery", "cc_collection=editors-picks", "cc_collection=test-desk")
+    html(LIBRARY + "?cc_view=gallery&cc_collection=editors-picks", "Showing 1–2 of 2 comics", "The Last Word", "A Balanced Approach")
     for search, title in (
         ("magnolia", "The Leap Day Ledger"),
         ("periwinkle deadline", "A Balanced Approach"),
@@ -128,6 +130,10 @@ def browsing(ids):
     html(LIBRARY + "?cc_view=gallery&cc_gallery_page=30", "No comics match", "Previous page")
     annual = html(LIBRARY + "?cc_view=calendar&cc_month=2024-02&cc_calendar_mode=month", "The Leap Day Ledger", "A Balanced Approach", "Calendar key")
     assert annual.count('class="cc-library-month"') == 12
+    assert "cc_collection=editors-picks" in annual and "cc_collection=test-desk" in annual
+    picks = html(LIBRARY + "?cc_view=calendar&cc_year=2024&cc_collection=editors-picks", "A Balanced Approach", "All comics")
+    assert "The Leap Day Ledger" not in picks and "cc-missed-date" not in picks
+    request(LIBRARY + "?cc_view=calendar&cc_collection=hidden-annual", 404)
     html(LIBRARY + "?cc_view=calendar&cc_selected=" + str(ids["leap_two"]), 'class="cc-calendar-period">2024</strong>', "cc-library-selected")
     html(LIBRARY + "?cc_view=calendar&cc_year=1901", "January", "December")
     html(LIBRARY + "?cc_view=calendar&cc_month=2020-05", "May", "No comic published")

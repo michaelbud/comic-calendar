@@ -28,12 +28,137 @@ add_action(
 	}
 );
 
+function cc_editor_picks_collection_id() {
+	return (int) get_option( 'cc_editor_picks_collection_id', 0 );
+}
+
+function cc_editor_picks_collection() {
+	$id = cc_editor_picks_collection_id();
+	return $id ? get_term( $id, 'cc_collection' ) : null;
+}
+
+function cc_editor_picks_label() {
+	$term = cc_editor_picks_collection();
+	return $term instanceof WP_Term ? $term->name : cc_library_options()['picks_label'];
+}
+
+/** Keep the legacy metadata available to existing featured widgets and queries. */
+function cc_sync_editor_pick_meta( $id, $featured ) {
+	if ( $featured ) {
+		update_post_meta( $id, 'cc_featured', '1' );
+	} else {
+		delete_post_meta( $id, 'cc_featured' );
+	}
+}
+
+function cc_set_comic_featured( $id, $featured ) {
+	$term_id = cc_editor_picks_collection_id();
+	if ( ! $term_id ) {
+		return false;
+	}
+
+	$result = $featured
+		? wp_add_object_terms( $id, $term_id, 'cc_collection' )
+		: wp_remove_object_terms( $id, $term_id, 'cc_collection' );
+	if ( is_wp_error( $result ) || ( false === $result && has_term( $term_id, 'cc_collection', $id ) ) ) {
+		return false;
+	}
+	cc_sync_editor_pick_meta( $id, $featured );
+	return true;
+}
+
+function cc_sync_editor_pick_relationship( $id, $term_taxonomy_ids, $taxonomy, $featured ) {
+	if ( 'cc_collection' !== $taxonomy || 'cc_comic' !== get_post_type( $id ) ) {
+		return;
+	}
+	$term = cc_editor_picks_collection();
+	if ( $term instanceof WP_Term && in_array( (int) $term->term_taxonomy_id, array_map( 'intval', (array) $term_taxonomy_ids ), true ) ) {
+		cc_sync_editor_pick_meta( $id, $featured );
+	}
+}
+add_action(
+	'added_term_relationship',
+	function ( $id, $term_taxonomy_id, $taxonomy ) {
+		cc_sync_editor_pick_relationship( $id, $term_taxonomy_id, $taxonomy, true );
+	},
+	10,
+	3
+);
+add_action(
+	'deleted_term_relationships',
+	function ( $id, $term_taxonomy_ids, $taxonomy ) {
+		cc_sync_editor_pick_relationship( $id, $term_taxonomy_ids, $taxonomy, false );
+		if ( 'cc_collection' === $taxonomy && 'cc_comic' === get_post_type( $id ) ) {
+			cc_purge_public_comic_pages( $id );
+		}
+	},
+	10,
+	3
+);
+
+function cc_migrate_editor_picks_collection() {
+	$term_id = cc_editor_picks_collection_id();
+	if ( $term_id && term_exists( $term_id, 'cc_collection' ) ) {
+		return;
+	}
+
+	$existing = get_term_by( 'slug', 'editors-picks', 'cc_collection' );
+	$new_id   = $existing ? (int) $existing->term_id : 0;
+	if ( ! $new_id ) {
+		$term = wp_insert_term( cc_library_options()['picks_label'], 'cc_collection', array( 'slug' => 'editors-picks' ) );
+		if ( is_wp_error( $term ) && 'term_exists' !== $term->get_error_code() ) {
+			return;
+		}
+		$new_id = is_wp_error( $term ) ? (int) $term->get_error_data( 'term_exists' ) : (int) $term['term_id'];
+	}
+	if ( ! $new_id ) {
+		return;
+	}
+	if ( ! metadata_exists( 'term', $new_id, 'cc_collection_visibility' ) ) {
+		update_term_meta( $new_id, 'cc_collection_visibility', 'published' );
+		if ( 'published' !== get_term_meta( $new_id, 'cc_collection_visibility', true ) ) {
+			return;
+		}
+	}
+
+	$comics = new WP_Query(
+		array(
+			'post_type'      => 'cc_comic',
+			'post_status'    => array_values( get_post_stati() ),
+			'posts_per_page' => -1,
+			'no_found_rows'  => true,
+			'fields'         => 'ids',
+			'meta_key'       => 'cc_featured',
+			'meta_value'     => '1',
+		)
+	);
+	foreach ( $comics->posts as $id ) {
+		$result = wp_add_object_terms( $id, $new_id, 'cc_collection' );
+		if ( is_wp_error( $result ) || false === $result ) {
+			return;
+		}
+	}
+	$members = get_objects_in_term( $new_id, 'cc_collection' );
+	if ( is_wp_error( $members ) ) {
+		return;
+	}
+	foreach ( $members as $id ) {
+		if ( 'cc_comic' === get_post_type( $id ) ) {
+			cc_sync_editor_pick_meta( $id, true );
+		}
+	}
+	update_option( 'cc_editor_picks_collection_id', $new_id );
+}
+add_action( 'init', 'cc_migrate_editor_picks_collection', 11 );
+
 function cc_collection_is_public( $term_id ) {
-	return cc_library_options()['collections'] && 'published' === get_term_meta( $term_id, 'cc_collection_visibility', true );
+	$options = cc_library_options();
+	$enabled = (int) $term_id === cc_editor_picks_collection_id() ? $options['picks'] : $options['collections'];
+	return $enabled && 'published' === get_term_meta( $term_id, 'cc_collection_visibility', true );
 }
 
 function cc_collection_by_slug( $slug ) {
-	if ( ! $slug || ! cc_library_options()['collections'] ) {
+	if ( ! $slug ) {
 		return false;
 	}
 	$term = get_term_by( 'slug', $slug, 'cc_collection' );
@@ -73,29 +198,24 @@ function cc_collection_intro( WP_Term $term ) {
 	return $html ? '<div class="cc-collection-intro">' . $html . '</div>' : '';
 }
 
-function cc_collections_index( $base, $group ) {
-	$options = cc_library_options();
-	if ( ! $options['collections'] && ! $options['picks'] ) {
-		return '';
-	}
-
-	$terms = $options['collections'] ? cc_public_terms( 'cc_collection' ) : array();
+function cc_available_collections() {
+	$terms = cc_public_terms( 'cc_collection' );
 	usort(
 		$terms,
 		function ( $left, $right ) {
+			$picks_id       = cc_editor_picks_collection_id();
+			$picks          = ( (int) $right->term_id === $picks_id ) <=> ( (int) $left->term_id === $picks_id );
 			$left_featured  = (int) get_term_meta( $left->term_id, 'cc_collection_featured', true );
 			$right_featured = (int) get_term_meta( $right->term_id, 'cc_collection_featured', true );
-			return ( $right_featured <=> $left_featured ) ?: strnatcasecmp( $left->name, $right->name );
+			return $picks ?: ( $right_featured <=> $left_featured ) ?: strnatcasecmp( $left->name, $right->name );
 		}
 	);
+	return $terms;
+}
 
-	$picks = $options['picks'] && cc_library_ids(
-		array(
-			'meta_key'   => 'cc_featured',
-			'meta_value' => '1',
-		)
-	);
-	if ( ! $terms && ! $picks ) {
+function cc_collections_index( $base, $group, $view = 'gallery', $args = array(), $active = '' ) {
+	$terms = cc_available_collections();
+	if ( ! $terms && ! $active ) {
 		return '';
 	}
 
@@ -104,11 +224,11 @@ function cc_collections_index( $base, $group ) {
 	<details class="cc-gallery-disclosure cc-gallery-collections" name="<?php echo esc_attr( $group ); ?>">
 		<summary><?php esc_html_e( 'Collections', 'comic-calendar' ); ?></summary>
 		<ul class="cc-gallery-disclosure-panel">
-			<?php if ( $picks ) : ?>
-				<li><a href="<?php echo esc_url( cc_library_url( 'gallery', array( 'cc_picks' => '1' ), $base ) ); ?>"><?php echo esc_html( $options['picks_label'] ); ?></a></li>
+			<?php if ( $active ) : ?>
+				<li><a href="<?php echo esc_url( cc_library_url( $view, $args, $base ) ); ?>"><?php esc_html_e( 'All comics', 'comic-calendar' ); ?></a></li>
 			<?php endif; ?>
 			<?php foreach ( $terms as $term ) : ?>
-				<li><a href="<?php echo esc_url( cc_library_url( 'gallery', array( 'cc_collection' => $term->slug ), $base ) ); ?>"><?php echo esc_html( $term->name ); ?></a></li>
+				<li><a href="<?php echo esc_url( cc_library_url( $view, array( 'cc_collection' => $term->slug ) + $args, $base ) ); ?>" <?php if ( $active === $term->slug ) { echo 'aria-current="page"'; } ?>><?php echo esc_html( $term->name ); ?></a></li>
 			<?php endforeach; ?>
 		</ul>
 	</details>
@@ -120,7 +240,7 @@ add_action(
 	'template_redirect',
 	function () {
 		$slug = cc_library_param( 'cc_collection' );
-		if ( $slug && cc_is_display_page() && ! cc_library_explicit_id() && 'gallery' === cc_library_param( 'cc_view' ) && ! cc_collection_by_slug( sanitize_title( $slug ) ) ) {
+		if ( $slug && cc_is_display_page() && ! cc_library_explicit_id() && in_array( cc_library_param( 'cc_view' ), array( 'gallery', 'calendar' ), true ) && ! cc_collection_by_slug( sanitize_title( $slug ) ) ) {
 			cc_set_comic_404();
 		}
 	},
