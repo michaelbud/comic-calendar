@@ -7,9 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function cc_sharing_controls( $id, $include_copy = true ) {
+function cc_sharing_controls( $id, $copy_with_reactions = false ) {
 	$options = cc_library_options();
-	if ( ! $options['sharing'] || ! cc_library_public( $id ) ) {
+	if ( ! cc_library_public( $id ) || ( ! $options['sharing'] && ! $copy_with_reactions ) ) {
 		return '';
 	}
 
@@ -22,15 +22,15 @@ function cc_sharing_controls( $id, $include_copy = true ) {
 	);
 	$items = '';
 	foreach ( $links as $key => $link ) {
-		if ( $options[ 'share_' . $key ] ) {
+		if ( $options['sharing'] && $options[ 'share_' . $key ] ) {
 			$items .= '<a href="' . esc_url( $link[1] ) . '">' . esc_html( $link[0] ) . '</a>';
 		}
 	}
 	foreach ( array(
 		'copy'   => __( 'Copy Link', 'comic-calendar' ),
-		'native' => __( 'Share', 'comic-calendar' ),
+		'native' => __( 'Share via device', 'comic-calendar' ),
 	) as $key => $label ) {
-		if ( $options[ 'share_' . $key ] && ( 'copy' !== $key || $include_copy ) ) {
+		if ( $options[ 'share_' . $key ] && ( $options['sharing'] || 'copy' === $key ) ) {
 			$items .= '<button hidden type="button" data-cc-share-action="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</button>';
 		}
 	}
@@ -45,10 +45,9 @@ function cc_sharing_controls( $id, $include_copy = true ) {
 }
 
 function cc_comic_actions( $id ) {
-	$options      = cc_library_options();
 	$appreciation = cc_appreciation_control( $id );
-	$copy_link    = $options['share_copy'] && ( $appreciation || $options['sharing'] ) && cc_library_public( $id );
-	if ( ! $appreciation && ! $copy_link ) {
+	$sharing      = cc_sharing_controls( $id, (bool) $appreciation );
+	if ( ! $appreciation && ! $sharing ) {
 		return '';
 	}
 
@@ -56,16 +55,11 @@ function cc_comic_actions( $id ) {
 	?>
 	<div class="cc-comic-actions">
 		<?php echo $appreciation; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The reaction renderer escapes its output. ?>
-		<?php if ( $copy_link ) : ?>
-			<?php cc_enqueue_interactions(); ?>
-			<div class="cc-copy-link" data-cc-share-url="<?php echo esc_url( cc_get_comic_pretty_url( $id ) ); ?>">
-				<button hidden type="button" data-cc-share-action="copy" aria-label="<?php esc_attr_e( 'Copy comic link', 'comic-calendar' ); ?>" title="<?php esc_attr_e( 'Copy comic link', 'comic-calendar' ); ?>">
-					<span aria-hidden="true">🔗</span>
-				</button>
-				<div class="cc-copy-link-popover">
-					<span class="cc-share-feedback" data-cc-share-feedback role="status"></span>
-				</div>
-			</div>
+		<?php if ( $sharing ) : ?>
+			<details class="cc-comic-share">
+				<summary><?php esc_html_e( 'Share', 'comic-calendar' ); ?></summary>
+				<?php echo $sharing; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The sharing renderer escapes its output. ?>
+			</details>
 		<?php endif; ?>
 	</div>
 	<?php

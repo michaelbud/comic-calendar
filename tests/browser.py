@@ -118,7 +118,9 @@ def gallery_and_reader(page, ids):
     expect(modal.locator(".cc-lightbox-title")).to_have_text("Forecast, with Cloud Cover")
     page.keyboard.press("Escape")
     actions = page.locator(".cc-comic-actions")
-    copy = actions.get_by_role("button", name="Copy comic link")
+    assert actions.locator(".cc-comic-share").count() == 1
+    actions.get_by_text("Share", exact=True).press("Enter")
+    copy = actions.get_by_role("button", name="Copy Link", exact=True)
     copy.press("Enter")
     expect(actions.get_by_role("status").filter(has_text="Link copied to clipboard.")).to_be_visible()
     assert page.evaluate("navigator.clipboard.readText()") == BASE + detail(ids["latest"])

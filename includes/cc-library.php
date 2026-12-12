@@ -287,7 +287,6 @@ function cc_library_latest( $id = 0 ) {
 			}
 			?>
 		</nav>
-		<?php echo cc_sharing_controls( $id, false ); ?>
 		<?php if ( $transcript ) : ?>
 			<details class="cc-comic-transcript">
 				<summary><?php esc_html_e( 'Comic transcript', 'comic-calendar' ); ?></summary>

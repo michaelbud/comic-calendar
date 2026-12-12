@@ -725,51 +725,67 @@ body.cc-lightbox-open { overflow:hidden; }
     flex-direction: column;
     margin-block: 0;
 }
-.cc-copy-link {
+.cc-comic-share {
     position: relative;
+    max-inline-size: 100%;
+    font: 500 .9375rem/1.4 system-ui, sans-serif;
 }
-.cc-copy-link button:not([hidden]) {
-    display: grid;
-    place-items: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: .2rem;
-    border: 1px solid transparent;
-    border-radius: .375rem;
-    color: inherit;
-    background: transparent;
-    font: inherit;
-    font-size: 1.25rem;
+.cc-comic-share:not(:has(.cc-sharing > :is(a, button:not([hidden])))) {
+    display: none;
+}
+.cc-comic-share > summary {
+    display: list-item;
+    min-block-size: 2.75rem;
+    box-sizing: border-box;
+    padding: .65rem .9rem;
+    border: 1px solid var(--cc-border, #ddd);
+    border-radius: 2rem;
     cursor: pointer;
 }
-.cc-copy-link button:hover {
-    border-color: var(--cc-active, #000);
-}
-.cc-copy-link button:focus-visible {
-    outline: 2px solid var(--cc-primary, CanvasText);
+.cc-comic-share > summary:focus-visible {
+    outline: 2px solid currentColor;
     outline-offset: 2px;
 }
-.cc-copy-link-popover {
+.cc-comic-share > .cc-sharing {
     position: absolute;
     z-index: 2;
     inset-block-start: calc(100% + .25rem);
     inset-inline-end: 0;
-    inline-size: max-content;
-    max-inline-size: min(15rem, 70vw);
-}
-.cc-copy-link-popover .cc-share-feedback:not(:empty) {
-    display: block;
-    padding: .4rem .65rem;
-    border-radius: .375rem;
-    color: var(--cc-published-text, #fff);
-    background: var(--cc-published-bg, #000);
-    font-size: .8rem;
-    text-align: center;
-}
-.cc-copy-link-popover input {
+    display: grid;
+    gap: .15rem;
     box-sizing: border-box;
-    inline-size: min(15rem, 70vw);
+    inline-size: min(13rem, 80vw);
+    margin: 0;
+    padding: .35rem;
+    border: 1px solid var(--cc-border, #ddd);
+    border-radius: .75rem;
+    background: var(--cc-background, Canvas);
+    box-shadow: 0 .3rem .9rem rgb(0 0 0 / .12);
+    justify-content: stretch;
     font: inherit;
+    text-align: start;
+}
+.cc-comic-share .cc-sharing > :is(a, button) {
+    min-block-size: 2.5rem;
+    box-sizing: border-box;
+    align-content: center;
+    padding: .4rem .6rem;
+    border-radius: .35rem;
+    text-align: start;
+    text-transform: none;
+    text-decoration: none;
+}
+.cc-comic-share .cc-sharing > :is(a, button):hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.cc-comic-share .cc-share-feedback {
+    padding-inline: .6rem;
+}
+@media (max-width: 35rem) {
+    .cc-comic-share > .cc-sharing {
+        position: static;
+        margin-block-start: .25rem;
+    }
 }
 .cc-appreciation {
     display: flex;

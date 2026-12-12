@@ -46,7 +46,7 @@ Publishers who want the specification’s suggested starter categories can enter
 - **Curated collections** require **Enable public curated collections** in Discovery. Create a collection under **Comics → Comic Collections**, enter its description, choose an optional cover and set visibility to Published when ready. The edit screen supplies its Gallery URL. Published collections with public comics appear in the Gallery and Calendar. Editor’s Picks comes first when enabled, followed by featured collections. To set a reading order, enter comma-separated comic IDs. Remaining assigned comics use reverse publication order.
 - **From the Archives** defaults to comics at least 90 days old and rotates daily using the site’s timezone. Change the age and cadence in Discovery, or restrict the pool by category slug, public collection slug or featured status.
 - **Related comics** use shared categories, tags and public collections. Set the heading, count, thumbnail display and date display under Comic display.
-- **Sharing** is configured under Comic display. Enable the individual LinkedIn, Facebook, email, Copy Link and device share controls. The Copy Link icon appears in the row below the comic when sharing or reader reactions are enabled. The lightbox can show the full set of enabled sharing controls.
+- **Sharing** is configured under Comic display. Enable the individual LinkedIn, Facebook, email, Copy Link and device share controls. Enabled options appear in the Share menu beside the reactions. Copy Link can also appear when reactions are enabled and other sharing options are off. The lightbox can show the full set of enabled sharing controls.
 
 ## Reader appreciation
 

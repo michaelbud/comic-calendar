@@ -42,7 +42,6 @@ function cc_shortcode_handler( $atts ) {
 		<?php
 		if ( $is_detail ) {
 			echo cc_comic_actions( $id );
-			echo cc_sharing_controls( $id, false );
 		}
 		?>
 	</div>
