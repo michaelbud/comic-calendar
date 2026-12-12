@@ -292,6 +292,35 @@ add_filter(
 	3
 );
 
+/** Label the reader's selections, excluding constraints set by a shortcode. */
+function cc_gallery_active_filters( $state, $atts ) {
+	$filters = array();
+	if ( $state['search'] ) {
+		/* translators: %s: the current search query. */
+		$filters['search'] = sprintf( __( 'Search: %s', 'comic-calendar' ), $state['search'] );
+	}
+	foreach ( array( 'category', 'tag', 'collection' ) as $field ) {
+		if ( ! $state[ $field ] || ! empty( $atts[ $field ] ) ) {
+			continue;
+		}
+		$term = 'collection' === $field ? $state['collection_term'] : get_term_by( 'slug', $state[ $field ], 'cc_' . $field );
+		$filters[ $field ] = $term ? $term->name : $state[ $field ];
+	}
+	if ( $state['filter_year'] && empty( $atts['year'] ) ) {
+		$filters['filter_year'] = (string) $state['filter_year'];
+	}
+	if ( $state['picks'] && empty( $atts['featured'] ) ) {
+		$filters['picks'] = cc_editor_picks_label();
+	}
+	if ( $state['only_favorites'] ) {
+		$filters['only_favorites'] = __( 'Reader Favorites only', 'comic-calendar' );
+	}
+	if ( $state['sort'] !== $state['default_sort'] ) {
+		$filters['sort'] = cc_gallery_sort_labels( $state['collection_term'] )[ $state['sort'] ];
+	}
+	return $filters;
+}
+
 function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts ) {
 	$options = cc_library_options();
 	$query   = wp_parse_url( $base, PHP_URL_QUERY );
@@ -305,59 +334,78 @@ function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts ) {
 	$action = strtok( $base, '?' );
 	$clear  = add_query_arg( $hidden, $action ) . $anchor;
 	$group  = substr( $anchor, 1 ) . '-controls';
-	$active = count(
-		array_filter(
-			array(
-				$state['category'] && empty( $atts['category'] ),
-				$state['tag'] && empty( $atts['tag'] ),
-				$state['collection'] && empty( $atts['collection'] ),
-				$state['filter_year'] && empty( $atts['year'] ),
-				$state['picks'] && empty( $atts['featured'] ),
-				$state['only_favorites'],
-				$state['sort'] !== $state['default_sort'],
-			)
-		)
-	);
+	$filters = cc_gallery_active_filters( $state, $atts );
+	$active  = count( $filters ) - ( isset( $filters['search'] ) ? 1 : 0 );
+	$args    = $hidden;
+	foreach ( array_keys( $filters ) as $field ) {
+		$args[ cc_gallery_key( $scope, $field ) ] = $state[ $field ];
+	}
+	$sort_key = cc_gallery_key( $scope, 'sort' );
+	if ( cc_library_param( $sort_key ) === $state['sort'] ) {
+		$args[ $sort_key ] = $state['sort'];
+	}
+	unset( $args[ cc_gallery_key( $scope, 'gallery_page' ) ] );
 	?>
 	<form class="cc-library-filters" method="get" action="<?php echo esc_url( $action . $anchor ); ?>">
 		<?php foreach ( $hidden as $key => $value ) : ?>
 			<input type="hidden" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $value ); ?>">
 		<?php endforeach; ?>
 
-		<?php if ( $options['filter_search'] ) : ?>
-			<div class="cc-gallery-search">
-				<input type="search" maxlength="200" name="<?php echo esc_attr( cc_gallery_key( $scope, 'search' ) ); ?>" value="<?php echo esc_attr( $state['search'] ); ?>" aria-label="<?php esc_attr_e( 'Search comics', 'comic-calendar' ); ?>" placeholder="<?php esc_attr_e( 'Search comics', 'comic-calendar' ); ?>">
-				<button type="submit" aria-label="<?php esc_attr_e( 'Search', 'comic-calendar' ); ?>">
-					<span class="cc-gallery-search-icon" aria-hidden="true"></span>
-				</button>
-			</div>
-		<?php endif; ?>
-
-		<div class="cc-gallery-actions">
-			<details class="cc-gallery-disclosure">
-				<summary>
-					<?php esc_html_e( 'Filters & sort', 'comic-calendar' ); ?>
-					<?php if ( $active ) : ?>
-						<span class="cc-gallery-active-count">
-							<span aria-hidden="true"><?php echo esc_html( number_format_i18n( $active ) ); ?></span>
-							<span class="cc-visually-hidden">
-								<?php
-								/* translators: %s: number of active Gallery settings. */
-								printf( esc_html( _n( '%s active setting', '%s active settings', $active, 'comic-calendar' ) ), esc_html( number_format_i18n( $active ) ) );
-								?>
-							</span>
-						</span>
-					<?php endif; ?>
-				</summary>
-				<div class="cc-gallery-disclosure-panel">
-					<?php cc_gallery_filter_fields( $state, $scope, $atts, $options, $group ); ?>
+		<div class="cc-gallery-toolbar">
+			<?php if ( $options['filter_search'] ) : ?>
+				<div class="cc-gallery-search">
+					<input type="search" maxlength="200" name="<?php echo esc_attr( cc_gallery_key( $scope, 'search' ) ); ?>" value="<?php echo esc_attr( $state['search'] ); ?>" aria-label="<?php esc_attr_e( 'Search comics', 'comic-calendar' ); ?>" placeholder="<?php esc_attr_e( 'Search comics', 'comic-calendar' ); ?>">
+					<button type="submit" aria-label="<?php esc_attr_e( 'Search', 'comic-calendar' ); ?>">
+						<span class="cc-gallery-search-icon" aria-hidden="true"></span>
+					</button>
 				</div>
-			</details>
-
-			<?php if ( $active || $state['search'] || $state['gallery_page'] > 1 ) : ?>
-				<a class="cc-gallery-clear" href="<?php echo esc_url( $clear ); ?>"><?php esc_html_e( 'Clear filters', 'comic-calendar' ); ?></a>
 			<?php endif; ?>
+
+			<div class="cc-gallery-actions">
+				<details class="cc-gallery-disclosure">
+					<summary>
+						<?php esc_html_e( 'Filters & sort', 'comic-calendar' ); ?>
+						<?php if ( $active ) : ?>
+							<span class="cc-gallery-active-count">
+								<span aria-hidden="true"><?php echo esc_html( number_format_i18n( $active ) ); ?></span>
+								<span class="cc-visually-hidden">
+									<?php
+									/* translators: %s: number of active Gallery settings. */
+									printf( esc_html( _n( '%s active setting', '%s active settings', $active, 'comic-calendar' ) ), esc_html( number_format_i18n( $active ) ) );
+									?>
+								</span>
+							</span>
+						<?php endif; ?>
+					</summary>
+					<div class="cc-gallery-disclosure-panel">
+						<?php cc_gallery_filter_fields( $state, $scope, $atts, $options, $group ); ?>
+					</div>
+				</details>
+
+				<?php if ( $active || $state['search'] || $state['gallery_page'] > 1 ) : ?>
+					<a class="cc-gallery-clear" href="<?php echo esc_url( $clear ); ?>"><?php esc_html_e( 'Clear filters', 'comic-calendar' ); ?></a>
+				<?php endif; ?>
+			</div>
 		</div>
+		<?php if ( $filters ) : ?>
+			<ul class="cc-gallery-active-filters" aria-label="<?php esc_attr_e( 'Active filters', 'comic-calendar' ); ?>">
+				<?php foreach ( $filters as $field => $label ) : ?>
+					<?php
+					$remaining = $args;
+					unset( $remaining[ cc_gallery_key( $scope, $field ) ] );
+					?>
+					<li>
+						<a href="<?php echo esc_url( add_query_arg( $remaining, $action ) . $anchor ); ?>" aria-label="<?php
+							/* translators: %s: active Gallery filter. */
+							printf( esc_attr__( 'Remove filter: %s', 'comic-calendar' ), esc_attr( $label ) );
+						?>">
+							<span><?php echo esc_html( $label ); ?></span>
+							<span aria-hidden="true">×</span>
+						</a>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif; ?>
 	</form>
 	<?php
 }

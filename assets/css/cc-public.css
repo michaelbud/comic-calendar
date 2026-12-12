@@ -929,16 +929,58 @@ body.cc-lightbox-open { overflow:hidden; }
     --cc-control-text: var(--cc-primary, CanvasText);
     --cc-control-bg: var(--cc-background, Canvas);
     --cc-control-surface: color-mix(in srgb, var(--cc-control-text) 6%, var(--cc-control-bg));
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem 1rem;
     padding-block: .6rem;
     margin: 0 0 var(--cc-gallery-gap, 24px);
     border-block-end: 1px solid var(--cc-border, #ddd);
     color: var(--cc-control-text);
     font: 400 .9375rem/1.4 system-ui, sans-serif;
+}
+
+.cc-library .cc-gallery-toolbar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+}
+
+.cc-library .cc-gallery-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin: .65rem 0 .1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.cc-library .cc-gallery-active-filters li {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+}
+
+.cc-library .cc-gallery-active-filters a {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-block-size: 2rem;
+    padding: .15rem .65rem;
+    border: 1px solid var(--cc-border, #ddd);
+    border-radius: 2rem;
+    color: inherit;
+    background: var(--cc-control-surface, Canvas);
+    font-size: .8125rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.cc-library .cc-gallery-active-filters a:hover {
+    border-color: currentColor;
+}
+
+.cc-library .cc-gallery-active-filters a > [aria-hidden] {
+    flex: none;
+    font-size: 1.05rem;
 }
 
 .cc-library .cc-gallery-search {
