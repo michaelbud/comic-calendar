@@ -52,6 +52,9 @@ add_action(
 	function ( $id, $post, $update, $before ) {
 		if ( 'cc_comic' === $post->post_type && ( 'publish' === $post->post_status || ( $before && 'publish' === $before->post_status ) ) ) {
 			cc_purge_public_comic_pages( $id, ! cc_library_public( $id ) );
+		} elseif ( 'cc_comic' === $post->post_type && cc_library_options()['calendar_scheduled']
+			&& ( 'future' === $post->post_status || ( $before && 'future' === $before->post_status ) ) ) {
+			cc_purge_public_comic_pages();
 		} elseif ( 'cc_book' === $post->post_type && cc_library_options()['books'] ) {
 			cc_purge_public_comic_pages();
 		}

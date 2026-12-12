@@ -14,11 +14,11 @@ Go to **Comics → Settings → Appearance**. Select a preset, review the calend
 
 | Preset | Calendar and library |
 | --- | --- |
-| Classic Comic Calendar | Red month titles, green actual today, white today text, and the original selected-day colors. The explicit legacy monthly layout retains its dark month heading. |
+| Classic Comic Calendar | Red month titles, a green outline for today in the library, and the original selected-day colors. The explicit legacy monthly layout retains its dark month heading. |
 | Monochrome Editorial | Neutral interface surfaces, black titles and current-date highlights, and white highlight text. |
 | Custom | Individually editable colors. Changing a preset color identifies the saved palette as Custom. |
 
-Calendar colors distinguish today, the selected date and dates with comics. Outlines, underlines and the calendar key distinguish states when colors match. Featured dates carry a star. Past dates without a comic can display the original missed-comic face. Future dates show their day number.
+Calendar colors distinguish today, the selected date and dates with comics. Outlines, underlines and the calendar key distinguish states when colors match. Featured dates carry a star. Past dates without a comic can display the original missed-comic face. Future dates show a gray smiley. Under Calendar, enable **Show scheduled comic dates on the public Calendar** to show muted day numbers for upcoming scheduled comics. Readers see the date only. The comic becomes clickable after it is published.
 
 The color pickers include a separate Reset per field. **Reset to defaults** restores Classic colors, typography and spacing. Color warnings report text pairs below 4.5:1 against the configured background. If the background inherits from the theme, preview the colors on the actual page and check contrast there.
 

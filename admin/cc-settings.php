@@ -57,8 +57,9 @@ function cc_settings_fields() {
 			'filter_year'       => array( 'checkbox', __( 'Show publication year filter', 'comic-calendar' ) ),
 		),
 		'calendar'  => array(
-			'missed'          => array( 'checkbox', __( 'Show the missed-comic face on past dates', 'comic-calendar' ) ),
-			'calendar_legend' => array( 'checkbox', __( 'Show the calendar key', 'comic-calendar' ) ),
+			'missed'             => array( 'checkbox', __( 'Show the missed-comic face on past dates', 'comic-calendar' ) ),
+			'calendar_scheduled' => array( 'checkbox', __( 'Show scheduled comic dates on the public Calendar', 'comic-calendar' ) ),
+			'calendar_legend'    => array( 'checkbox', __( 'Show the calendar key', 'comic-calendar' ) ),
 		),
 		'comic'     => array(
 			'show_title'       => array( 'checkbox', __( 'Show comic title', 'comic-calendar' ) ),
