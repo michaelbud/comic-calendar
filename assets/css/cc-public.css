@@ -512,11 +512,11 @@ body.cc-lightbox-open { overflow:hidden; }
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: .35rem 1rem;
+    gap: .35rem .8rem;
     list-style: none;
-    margin: 0 0 1.25rem;
+    margin: 0 0 1rem;
     padding: 0;
-    font-size: .875em;
+    font: 400 .875rem/1.35 system-ui, sans-serif;
 }
 .cc-library .cc-calendar-legend li {
     display: inline-flex;
@@ -525,8 +525,8 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 .cc-library .cc-calendar-legend li > span {
     display: inline-block;
-    width: .85em;
-    height: .85em;
+    width: .75rem;
+    height: .75rem;
 }
 .cc-library .cc-legend-today {
     outline: 2px solid var(--cc-today-bg, #2d6a0a);

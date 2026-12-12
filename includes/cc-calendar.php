@@ -204,7 +204,7 @@ function cc_calendar_day( $day, $comics, $today, $selected_id, $layout, $options
 	$number   = $day->format( 'j' );
 	$label    = wp_date( get_option( 'date_format' ), $day->getTimestamp() );
 	$is_today = $key === $today;
-	$missed   = ! $comics && $key < $today && $options['missed'];
+	$missed   = ! $comics && ! $scheduled && $options['missed'] && ( $key < $today || ( $is_today && 'library' === $layout ) );
 	$classes  = array();
 	if ( $comics ) {
 		$classes[] = 'library' === $layout ? 'cc-library-published' : 'cc-has-comic';
@@ -249,7 +249,8 @@ function cc_calendar_day( $day, $comics, $today, $selected_id, $layout, $options
 	} elseif ( $missed ) {
 		/* translators: %s: the calendar date. */
 		$missed_label = sprintf( __( 'No comic published on %s', 'comic-calendar' ), $label );
-		$html        .= '<span class="cc-missed-date" title="' . esc_attr( $missed_label ) . '"><i class="cc-missed-face" aria-hidden="true"></i><span class="cc-visually-hidden">' . esc_html( $missed_label ) . '</span></span>';
+		$html        .= '<span class="cc-missed-date" title="' . esc_attr( $missed_label ) . '"' . ( $is_today ? ' aria-current="date"' : '' ) . '>'
+			. '<i class="cc-missed-face" aria-hidden="true"></i><span class="cc-visually-hidden">' . esc_html( $missed_label ) . '</span></span>';
 	} else {
 		$html .= '<time class="cc-unpublished-date muted" datetime="' . esc_attr( $key ) . '"' . ( $is_today ? ' aria-current="date"' : '' ) . '>'
 			. esc_html( $number ) . '<span class="cc-visually-hidden"> ' . esc_html( $label ) . '</span></time>';
