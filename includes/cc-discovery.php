@@ -193,16 +193,6 @@ function cc_discovery_sections( $id ) {
 	if ( $archive ) {
 		return $html . cc_archive_section( $archive, array_merge( array( $id ), $related ) );
 	}
-	$picks = cc_editor_picks_collection();
-	if ( $picks instanceof WP_Term && cc_collection_is_public( $picks->term_id ) && $options['gallery'] && cc_library_ids(
-		array(
-			'meta_key'     => 'cc_featured',
-			'meta_value'   => '1',
-			'post__not_in' => array( $id ),
-		)
-	) ) {
-		$html .= '<p class="cc-discovery-section"><a href="' . esc_url( cc_collection_url( $picks ) ) . '">' . esc_html( $picks->name ) . '</a></p>';
-	}
 	return $html;
 }
 
