@@ -213,29 +213,6 @@ function cc_available_collections() {
 	return $terms;
 }
 
-function cc_collections_index( $base, $group, $view = 'gallery', $args = array(), $active = '' ) {
-	$terms = cc_available_collections();
-	if ( ! $terms && ! $active ) {
-		return '';
-	}
-
-	ob_start();
-	?>
-	<details class="cc-gallery-disclosure cc-gallery-collections" name="<?php echo esc_attr( $group ); ?>">
-		<summary><?php esc_html_e( 'Collections', 'comic-calendar' ); ?></summary>
-		<ul class="cc-gallery-disclosure-panel">
-			<?php if ( $active ) : ?>
-				<li><a href="<?php echo esc_url( cc_library_url( $view, $args, $base ) ); ?>"><?php esc_html_e( 'All comics', 'comic-calendar' ); ?></a></li>
-			<?php endif; ?>
-			<?php foreach ( $terms as $term ) : ?>
-				<li><a href="<?php echo esc_url( cc_library_url( $view, array( 'cc_collection' => $term->slug ) + $args, $base ) ); ?>" <?php if ( $active === $term->slug ) { echo 'aria-current="page"'; } ?>><?php echo esc_html( $term->name ); ?></a></li>
-			<?php endforeach; ?>
-		</ul>
-	</details>
-	<?php
-	return ob_get_clean();
-}
-
 add_action(
 	'template_redirect',
 	function () {

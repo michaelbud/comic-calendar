@@ -106,7 +106,6 @@ function cc_library_calendar( $base = '' ) {
 	$dates        = cc_calendar_posts_by_day( $year, 0, $collection ? $collection->term_id : 0 );
 	$scheduled    = cc_calendar_scheduled_days( $year, $collection );
 	$keep         = $selected_id ? array( 'cc_selected' => $selected_id ) : array();
-	$year_args    = $keep + array( 'cc_year' => $year );
 	if ( $collection ) {
 		$keep['cc_collection'] = $collection->slug;
 	}
@@ -122,7 +121,6 @@ function cc_library_calendar( $base = '' ) {
 			<strong class="cc-calendar-period"><?php echo esc_html( $year ); ?></strong>
 			<?php echo cc_calendar_pager_link( $next_url, __( 'Next year', 'comic-calendar' ), is_rtl() ? '←' : '→' ); ?>
 		</nav>
-		<?php echo cc_collections_index( $base, 'cc-calendar-controls', 'calendar', $year_args, $collection ? $collection->slug : '' ); ?>
 		<?php if ( $collection ) : ?>
 			<h3><?php echo esc_html( $collection->name ); ?></h3>
 			<?php if ( ! $dates ) : ?>

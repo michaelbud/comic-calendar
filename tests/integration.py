@@ -130,8 +130,8 @@ def browsing(ids):
     html(LIBRARY + "?cc_view=gallery&cc_gallery_page=30", "No comics match", "Previous page")
     annual = html(LIBRARY + "?cc_view=calendar&cc_month=2024-02&cc_calendar_mode=month", "The Leap Day Ledger", "A Balanced Approach", "Calendar key")
     assert annual.count('class="cc-library-month"') == 12
-    assert "cc_collection=editors-picks" in annual and "cc_collection=test-desk" in annual
-    picks = html(LIBRARY + "?cc_view=calendar&cc_year=2024&cc_collection=editors-picks", "A Balanced Approach", "All comics")
+    assert "cc-gallery-collections" not in annual and "cc_collection=test-desk" not in annual
+    picks = html(LIBRARY + "?cc_view=calendar&cc_year=2024&cc_collection=editors-picks", "A Balanced Approach")
     assert "The Leap Day Ledger" not in picks and "cc-missed-date" not in picks
     request(LIBRARY + "?cc_view=calendar&cc_collection=hidden-annual", 404)
     html(LIBRARY + "?cc_view=calendar&cc_selected=" + str(ids["leap_two"]), 'class="cc-calendar-period">2024</strong>', "cc-library-selected")

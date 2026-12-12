@@ -1243,25 +1243,6 @@ body.cc-lightbox-open { overflow:hidden; }
     cursor: pointer;
 }
 
-.cc-library .cc-gallery-collections > ul {
-    inline-size: min(100%, 21rem);
-    padding-block-start: .25rem;
-    list-style: none;
-}
-
-.cc-library .cc-gallery-collections li + li {
-    border-block-start: 1px solid var(--cc-border, #ddd);
-}
-
-.cc-library .cc-gallery-collections li a {
-    display: flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-    padding-block: .35rem;
-    text-underline-offset: .16em;
-    overflow-wrap: anywhere;
-}
-
 .cc-library .cc-library-gallery > .cc-library-grid {
     grid-template-columns: repeat(var(--cc-gallery-layout-columns, var(--cc-columns, 3)), minmax(0, 1fr));
     align-items: stretch;
