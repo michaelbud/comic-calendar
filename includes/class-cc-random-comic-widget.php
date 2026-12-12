@@ -26,7 +26,6 @@ class CC_Random_Comic_Widget extends WP_Widget {
 		$slug    = sanitize_title( $instance['comic_term'] ?? '' );
 		$options = cc_library_options();
 		$query   = array( 'posts_per_page' => $count );
-		$dynamic = in_array( $mode, array( 'random', 'featured', 'archive' ), true );
 
 		switch ( $mode ) {
 			case 'archive':
@@ -67,21 +66,17 @@ class CC_Random_Comic_Widget extends WP_Widget {
 		if ( ! $html && ! in_array( $mode, array( 'latest', 'featured', 'random' ), true ) ) {
 			return;
 		}
-		if ( $html && $dynamic ) {
-			$until = 0;
-			if ( 'archive' === $mode ) {
-				list( , $end ) = cc_archive_window( current_datetime(), max( 1, (int) $options['archive_days'] ) );
-				$until         = $end->getTimestamp();
-			}
+		if ( 'archive' === $mode ) {
+			list( , $end ) = cc_archive_window( current_datetime(), max( 1, (int) $options['archive_days'] ) );
 			$html = cc_discovery_rotation(
 				$html,
 				array(
-					'mode'    => $mode,
+					'mode'    => 'archive',
 					'count'   => $count,
 					'spacing' => $spacing,
 					'layout'  => 'widget',
 				),
-				$until
+				$end->getTimestamp()
 			);
 		}
 		if ( ! $html ) {
