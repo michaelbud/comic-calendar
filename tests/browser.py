@@ -126,7 +126,7 @@ def gallery_and_reader(page, ids):
     expect(reactions.get_by_role("button")).to_have_count(4)
     expect(reactions.locator("[data-cc-vote-count]")).to_have_count(4)
     expect(page.locator(".cc-library-reading figure + .cc-comic-actions + nav")).to_have_count(1)
-    vote = reactions.get_by_role("button", name="Made Me Laugh")
+    vote = reactions.get_by_role("button", name="Laugh", exact=True)
     laughs = vote.locator("[data-cc-vote-count]")
     eyebrow = reactions.get_by_role("button", name="Raised eyebrow")
     eyebrows = eyebrow.locator("[data-cc-vote-count]")

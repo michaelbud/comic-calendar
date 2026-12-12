@@ -50,7 +50,7 @@ Publishers who want the specification’s suggested starter categories can enter
 
 ## Reader appreciation
 
-Enable **Reader Favorites** under Discovery to show emoji reactions below each comic. Readers can choose, change, or clear one anonymous reaction per comic. Customize the laugh reaction’s accessible label and enable **Show public reaction counts** to display each total beneath its emoji. Laugh reactions, including existing Made Me Laugh votes, drive the Reader Favorites Gallery sort and filter.
+Enable **Reader Favorites** under Discovery to show emoji reactions below each comic. Readers can choose, change, or clear one anonymous reaction per comic. Enable **Show public reaction counts** to display each total beneath its emoji. Laugh reactions, including existing Made Me Laugh votes, drive the Reader Favorites Gallery sort and filter.
 
 Under **Comics → Reader Appreciation**, administrators can review the count for each reaction and confirm a reset for an individual comic. The All Comics screen can sort by laugh count. Turning off the feature keeps the recorded reactions. [Storage, rate limiting, and privacy](ARCHITECTURE.md)
 

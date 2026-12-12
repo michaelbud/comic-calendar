@@ -71,7 +71,6 @@ function cc_library_defaults() {
 		'related_title'       => __( 'Related Comics', 'comic-calendar' ),
 		'favorites'           => 0,
 		'favorites_counts'    => 0,
-		'favorites_label'     => __( 'Made Me Laugh', 'comic-calendar' ),
 		'books'               => 0,
 		'books_title'         => __( 'Books', 'comic-calendar' ),
 		'copyright_title'     => '',
