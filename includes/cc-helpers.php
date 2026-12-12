@@ -204,22 +204,31 @@ function cc_calendar_date_query( $year, $month = 0 ) {
 }
 
 /** Key local publication dates by day and prime post and featured metadata together. */
-function cc_calendar_posts_by_day( $year, $month = 0 ) {
+function cc_calendar_posts_by_day( $year, $month = 0, $collection_id = 0 ) {
 	static $maps = array();
-	$key         = $year . '-' . $month;
+	$key         = $year . '-' . $month . '-' . $collection_id;
 	if ( ! isset( $maps[ $key ] ) ) {
 		$maps[ $key ] = array();
-		$query        = cc_library_query(
-			array(
-				'posts_per_page'         => -1,
-				'date_query'             => cc_calendar_date_query( $year, $month ),
-				'update_post_term_cache' => false,
-				'orderby'                => array(
-					'date' => 'ASC',
-					'ID'   => 'ASC',
-				),
-			)
+		$args = array(
+			'posts_per_page'         => -1,
+			'date_query'             => cc_calendar_date_query( $year, $month ),
+			'update_post_term_cache' => false,
+			'orderby'                => array(
+				'date' => 'ASC',
+				'ID'   => 'ASC',
+			),
 		);
+		if ( $collection_id ) {
+			$args['tax_query'] = array(
+				array(
+					'taxonomy'         => 'cc_collection',
+					'field'            => 'term_id',
+					'terms'            => $collection_id,
+					'include_children' => false,
+				),
+			);
+		}
+		$query = cc_library_query( $args );
 		foreach ( $query->posts as $post ) {
 			$maps[ $key ][ substr( $post->post_date, 0, 10 ) ][] = $post;
 		}

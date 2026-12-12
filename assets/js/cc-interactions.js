@@ -77,7 +77,7 @@
         } else if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(url).then(function () {
                 status.textContent = ccInteractionText.copied;
-                if (container.classList.contains('cc-copy-link')) {
+                if (container.closest('.cc-comic-share')) {
                     window.clearTimeout(copyFeedbackTimers.get(container));
                     var field = container.querySelector('[data-cc-manual-copy]');
                     if (field) {

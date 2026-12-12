@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.1.2
+
+- Gave today an outline in the library Calendar and kept the filled highlight for the selected comic.
+- Added gray smileys for future days and an optional date-only indicator for scheduled comics.
+- Removed the Collections dropdown from the Calendar. Collections remain available in the Gallery filter.
+- Eliminated the immediate second request from Random and Star sidebar widgets.
+
+## 3.1.1
+
+- Kept Share menu text readable and gave links and buttons the same hover and keyboard-focus highlight.
+
+## 3.1.0
+
+- Consolidated Copy Link, LinkedIn, Facebook, email, and device sharing into one Share menu beside the comic reactions.
+- Standardized the accessible Laugh reaction label and removed its separate Discovery setting.
+- Removed the standalone Editor’s Picks link beneath comics when From the Archives is unavailable. Editor’s Picks remains a Gallery filter.
+
+## 3.0.4
+
+- Made Editor’s Picks a Comic Collection, carried over existing stars, and kept the star as a membership shortcut.
+- Added published collections to Calendar browsing and moved the Gallery’s collection selector into Filters & sort.
+- Added removable Gallery filter chips and refreshed the library header, navigation, search, and filter controls.
+- Enlarged individual comic reaction icons to 3.375rem and their counts to 1.25rem.
+
 ## 3.0.3
 
 - Fixed CSV imports of categories and tags containing ampersands by matching their readable and WordPress-stored forms.

@@ -153,8 +153,13 @@ function cc_seed_test_comics() {
 			update_post_meta( $id, 'cc_transcript', 'leap_two' === $key ? $search : 'A person sits behind a tall stack of paperwork.' );
 		}
 	}
-	update_post_meta( $fixtures['leap_two'], 'cc_featured', '1' );
-	update_post_meta( $fixtures['latest'], 'cc_featured', '1' );
+	foreach ( array( 'leap_two', 'latest' ) as $key ) {
+		if ( function_exists( 'cc_editor_picks_collection_id' ) ) {
+			cc_set_comic_featured( $fixtures[ $key ], true );
+		} else {
+			update_post_meta( $fixtures[ $key ], 'cc_featured', '1' );
+		}
+	}
 	update_post_meta( $fixtures['latest'], 'cc_author', 'Test Cartoonist' );
 
 	if ( taxonomy_exists( 'cc_category' ) ) {

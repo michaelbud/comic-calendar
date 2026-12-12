@@ -57,8 +57,9 @@ function cc_settings_fields() {
 			'filter_year'       => array( 'checkbox', __( 'Show publication year filter', 'comic-calendar' ) ),
 		),
 		'calendar'  => array(
-			'missed'          => array( 'checkbox', __( 'Show the missed-comic face on past dates', 'comic-calendar' ) ),
-			'calendar_legend' => array( 'checkbox', __( 'Show the calendar key', 'comic-calendar' ) ),
+			'missed'             => array( 'checkbox', __( 'Show the missed-comic face on past dates', 'comic-calendar' ) ),
+			'calendar_scheduled' => array( 'checkbox', __( 'Show scheduled comic dates on the public Calendar', 'comic-calendar' ) ),
+			'calendar_legend'    => array( 'checkbox', __( 'Show the calendar key', 'comic-calendar' ) ),
 		),
 		'comic'     => array(
 			'show_title'       => array( 'checkbox', __( 'Show comic title', 'comic-calendar' ) ),
@@ -84,8 +85,7 @@ function cc_settings_fields() {
 			'related_images'   => array( 'checkbox', __( 'Include artwork for related comics', 'comic-calendar' ) ),
 		),
 		'discovery' => array(
-			'picks'               => array( 'checkbox', __( 'Enable the Editor’s Picks collection and Gallery filter', 'comic-calendar' ) ),
-			'picks_label'         => array( 'label', __( 'Editor’s Picks collection title', 'comic-calendar' ) ),
+			'picks'               => array( 'checkbox', __( 'Enable the public Editor’s Picks collection', 'comic-calendar' ) ),
 			'star_label'          => array( 'label', __( 'Featured comic designation', 'comic-calendar' ) ),
 			'collections'         => array( 'checkbox', __( 'Enable public curated collections', 'comic-calendar' ) ),
 			'archive'             => array( 'checkbox', __( 'Enable From the Archives', 'comic-calendar' ) ),
@@ -97,7 +97,6 @@ function cc_settings_fields() {
 			'archive_collections' => array( 'slugs', __( 'Limit archive selection to public collection slugs (comma-separated)', 'comic-calendar' ) ),
 			'favorites'           => array( 'checkbox', __( 'Enable anonymous Reader Favorites', 'comic-calendar' ) ),
 			'favorites_counts'    => array( 'checkbox', __( 'Show public reaction counts', 'comic-calendar' ) ),
-			'favorites_label'     => array( 'label', __( 'Laugh reaction label', 'comic-calendar' ) ),
 		),
 		'content'   => array(
 			'books'       => array( 'checkbox', __( 'Enable book promotion', 'comic-calendar' ) ),

@@ -18,6 +18,7 @@ function cc_render_featured_metabox( $post ) {
 	$is_featured = get_post_meta( $post->ID, 'cc_featured', true );
 	wp_nonce_field( 'cc_featured_save_' . $post->ID, 'cc_featured_nonce' );
 	?>
+	<input type="hidden" name="cc_featured_previous" value="<?php echo '1' === $is_featured ? '1' : '0'; ?>">
 	<p>
 		<label for="cc_featured">
 			<input type="checkbox" name="cc_featured" id="cc_featured" value="1" <?php checked( $is_featured, '1' ); ?> />
@@ -43,16 +44,12 @@ function cc_save_featured_metabox( $post_id ) {
 		return;
 	}
 
-	cc_set_comic_featured( $post_id, isset( $_POST['cc_featured'] ) && '1' === $_POST['cc_featured'] );
-}
-
-function cc_set_comic_featured( $id, $featured ) {
-	if ( $featured ) {
-		update_post_meta( $id, 'cc_featured', '1' );
-	} else {
-		delete_post_meta( $id, 'cc_featured' );
+	$featured = isset( $_POST['cc_featured'] ) && '1' === $_POST['cc_featured'];
+	if ( ( $featured ? '1' : '0' ) !== ( $_POST['cc_featured_previous'] ?? null ) ) {
+		cc_set_comic_featured( $post_id, $featured );
 	}
 }
+
 add_action( 'save_post_cc_comic', 'cc_save_featured_metabox' );
 
 function cc_add_featured_column( $columns ) {
@@ -148,7 +145,9 @@ function cc_handle_toggle_featured_ajax() {
 	}
 	$featured = isset( $_POST['featured'] ) && is_string( $_POST['featured'] )
 		? '1' === $_POST['featured'] : '1' !== get_post_meta( $post_id, 'cc_featured', true );
-	cc_set_comic_featured( $post_id, $featured );
+	if ( ! cc_set_comic_featured( $post_id, $featured ) ) {
+		wp_send_json_error( array( 'message' => __( 'Editor’s Picks could not be updated.', 'comic-calendar' ) ), 500 );
+	}
 
 	wp_send_json_success( array( 'featured' => $featured ? 1 : 0 ) );
 }
@@ -173,8 +172,7 @@ add_filter(
 		$updated  = 0;
 		$featured = 'cc_mark_featured' === $action;
 		foreach ( wp_parse_id_list( $ids ) as $id ) {
-			if ( 'cc_comic' === get_post_type( $id ) && current_user_can( 'edit_post', $id ) ) {
-				cc_set_comic_featured( $id, $featured );
+			if ( 'cc_comic' === get_post_type( $id ) && current_user_can( 'edit_post', $id ) && cc_set_comic_featured( $id, $featured ) ) {
 				++$updated;
 			}
 		}

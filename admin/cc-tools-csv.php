@@ -184,6 +184,9 @@ function cc_tools_snapshot( WP_Post $comic ) {
 			throw new RuntimeException( $terms->get_error_message() );
 		}
 		$state[ $field ] = array_map( 'intval', $terms );
+		if ( 'collections' === $field ) {
+			$state[ $field ] = array_values( array_diff( $state[ $field ], array( cc_editor_picks_collection_id() ) ) );
+		}
 	}
 	return $state;
 }

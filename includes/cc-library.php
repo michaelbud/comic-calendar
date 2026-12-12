@@ -36,6 +36,7 @@ function cc_library_defaults() {
 		'filter_collection'   => 1,
 		'filter_year'         => 1,
 		'missed'              => 1,
+		'calendar_scheduled'   => 0,
 		'calendar_legend'     => 0,
 		'show_title'          => 1,
 		'show_date'           => 1,
@@ -71,7 +72,6 @@ function cc_library_defaults() {
 		'related_title'       => __( 'Related Comics', 'comic-calendar' ),
 		'favorites'           => 0,
 		'favorites_counts'    => 0,
-		'favorites_label'     => __( 'Made Me Laugh', 'comic-calendar' ),
 		'books'               => 0,
 		'books_title'         => __( 'Books', 'comic-calendar' ),
 		'copyright_title'     => '',
@@ -288,7 +288,6 @@ function cc_library_latest( $id = 0 ) {
 			}
 			?>
 		</nav>
-		<?php echo cc_sharing_controls( $id, false ); ?>
 		<?php if ( $transcript ) : ?>
 			<details class="cc-comic-transcript">
 				<summary><?php esc_html_e( 'Comic transcript', 'comic-calendar' ); ?></summary>
@@ -331,6 +330,8 @@ function cc_library_render() {
 	$base    = cc_library_context_url();
 	$id      = cc_library_explicit_id();
 	$html    = '<div class="cc-library">';
+	$header  = ! $options['masthead'] && $options['subtitle'] ? ' cc-library-header--subtitle-only' : '';
+	$html   .= '<header class="cc-library-header' . $header . '">';
 	if ( $options['masthead'] ) {
 		$html .= '<h2 class="cc-library-masthead">' . esc_html( $options['masthead'] ) . '</h2>';
 	}
@@ -352,7 +353,7 @@ function cc_library_render() {
 		$html .= '<a href="' . esc_url( cc_library_url( $key, $args, $base ) ) . '"' . ( $key === $view ? ' aria-current="page"' : '' )
 			. '>' . esc_html( $options[ $key . '_label' ] ) . '</a>';
 	}
-	$html .= '</nav>';
+	$html .= '</nav></header>';
 
 	if ( 'gallery' === $view ) {
 		$scope = 1 === $renders ? '' : cc_gallery_shortcode_scope( array( 'instance' => 'library-' . $renders ) );

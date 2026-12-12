@@ -118,7 +118,9 @@ def gallery_and_reader(page, ids):
     expect(modal.locator(".cc-lightbox-title")).to_have_text("Forecast, with Cloud Cover")
     page.keyboard.press("Escape")
     actions = page.locator(".cc-comic-actions")
-    copy = actions.get_by_role("button", name="Copy comic link")
+    assert actions.locator(".cc-comic-share").count() == 1
+    actions.get_by_text("Share", exact=True).press("Enter")
+    copy = actions.get_by_role("button", name="Copy Link", exact=True)
     copy.press("Enter")
     expect(actions.get_by_role("status").filter(has_text="Link copied to clipboard.")).to_be_visible()
     assert page.evaluate("navigator.clipboard.readText()") == BASE + detail(ids["latest"])
@@ -126,7 +128,7 @@ def gallery_and_reader(page, ids):
     expect(reactions.get_by_role("button")).to_have_count(4)
     expect(reactions.locator("[data-cc-vote-count]")).to_have_count(4)
     expect(page.locator(".cc-library-reading figure + .cc-comic-actions + nav")).to_have_count(1)
-    vote = reactions.get_by_role("button", name="Made Me Laugh")
+    vote = reactions.get_by_role("button", name="Laugh", exact=True)
     laughs = vote.locator("[data-cc-vote-count]")
     eyebrow = reactions.get_by_role("button", name="Raised eyebrow")
     eyebrows = eyebrow.locator("[data-cc-vote-count]")
@@ -215,12 +217,19 @@ def touch_and_no_script(browser, device):
     assert "cc_search=magnolia" in page.url and "cc_filter_year=2024" in page.url and "cc_sort=oldest" in page.url
     gallery.get_by_role("link", name="Clear filters").press("Enter")
 
-    collections = gallery.get_by_text("Collections", exact=True)
+    collections = gallery.get_by_label("Collections", exact=True)
+    expect(collections).to_be_hidden()
     filters.press("Enter")
-    collections.press("Enter")
-    expect(year).to_be_hidden()
-    gallery.get_by_role("link", name="Published Collection").press("Enter")
+    expect(year).to_be_visible()
+    expect(collections).to_be_visible()
+    collections.select_option("test-desk")
+    year.fill("2024")
+    gallery.get_by_role("button", name="Apply filters").press("Enter")
+    assert "cc_collection=test-desk" in page.url
     expect(gallery.get_by_role("heading", name="Published Collection")).to_be_visible()
+    gallery.get_by_role("link", name="Remove filter: Published Collection", exact=True).press("Enter")
+    assert "cc_collection=" not in page.url and "cc_filter_year=2024" in page.url
+    expect(gallery.get_by_role("link", name="Remove filter: 2024", exact=True)).to_be_visible()
     page.get_by_role("navigation", name="Comic library").get_by_role("link", name="Calendar").press("Enter")
     expect(page.locator(".cc-library-month").first).to_be_visible()
     static.close()

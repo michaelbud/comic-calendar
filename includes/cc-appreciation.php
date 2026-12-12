@@ -297,7 +297,6 @@ function cc_appreciation_control( $id ) {
 		<div class="cc-reaction-buttons" role="group" aria-label="<?php esc_attr_e( 'React to this comic', 'comic-calendar' ); ?>" <?php echo $show_counts ? '' : 'hidden'; ?>>
 			<?php foreach ( cc_appreciation_reactions() as $reaction => list( $emoji, $label ) ) : ?>
 				<?php
-				$label    = 'laugh' === $reaction && $options['favorites_label'] ? $options['favorites_label'] : $label;
 				$count_id = $show_counts ? wp_unique_id( 'cc-reaction-count-' ) : '';
 				?>
 				<button type="button" data-cc-appreciate="<?php echo esc_attr( $reaction ); ?>" aria-pressed="false" aria-label="<?php echo esc_attr( $label ); ?>" title="<?php echo esc_attr( $label ); ?>" disabled

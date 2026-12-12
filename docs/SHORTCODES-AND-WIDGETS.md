@@ -44,4 +44,4 @@ Archive and favorite shortcodes require their features to be enabled. Book promo
 
 Add **Random Comic** in a widget area or use the theme’s Legacy Widget block. The widget supports Latest, Random, Star, From the Archives, Reader Favorites, Comic Category, Comic Tag and Curated Collection. For a taxonomy mode, enter the term slug. The count supports 1–10 comics and the spacing is measured in pixels.
 
-Earlier instances retain the saved title, random/latest/star selection, count and spacing. Thumbnails open the individual comic URL. Archive, favorites and collection modes respect their Discovery settings. [Administrator guide](ADMINISTRATOR.md)
+Earlier instances retain the saved title, random/latest/star selection, count and spacing. Thumbnails open the individual comic URL. Random and Star widgets pick a comic when the page is rendered. A cached page keeps that pick until its HTML is refreshed. Archive, favorites and collection modes respect their Discovery settings. [Administrator guide](ADMINISTRATOR.md)

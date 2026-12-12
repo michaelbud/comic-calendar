@@ -80,7 +80,7 @@ function cc_seo_context() {
 	} elseif ( 'gallery' === $view ) {
 		$state         = cc_gallery_state();
 		$term          = $state['collection_term'];
-		$title         = $term ? $term->name : ( $state['picks'] ? $options['picks_label'] : $options['gallery_label'] );
+		$title         = $term ? $term->name : ( $state['picks'] ? cc_editor_picks_label() : $options['gallery_label'] );
 		$data['title'] = implode( ' | ', array_unique( array_filter( array( $title, $page_title ) ) ) );
 		if ( $term ) {
 			$data['description'] = $term->description ?: $data['description'];
@@ -98,7 +98,7 @@ function cc_seo_context() {
 		$data['title']     = implode( ' | ', array_unique( array_filter( array( $options['calendar_label'], $page_title ) ) ) );
 		$data['canonical'] = cc_library_url( 'calendar' );
 		$data['url']       = $data['canonical'];
-		$data['noindex']   = (bool) ( cc_library_param( 'cc_month' ) || cc_library_param( 'cc_year' ) );
+		$data['noindex']   = (bool) ( cc_library_param( 'cc_month' ) || cc_library_param( 'cc_year' ) || cc_library_param( 'cc_collection' ) );
 	}
 
 	$data['description'] = wp_trim_words( wp_strip_all_tags( strip_shortcodes( $data['description'] ) ), 32, '…' );
@@ -273,7 +273,8 @@ require_once CC_PLUGIN_PATH . 'includes/class-cc-collections-sitemap.php';
 add_action(
 	'wp_sitemaps_init',
 	function ( $sitemaps ) {
-		if ( cc_get_page_id() && cc_library_options()['collections'] && cc_library_options()['gallery'] ) {
+		$options = cc_library_options();
+		if ( cc_get_page_id() && $options['gallery'] && ( $options['collections'] || $options['picks'] ) ) {
 			$sitemaps->registry->add_provider( 'comiccollections', new CC_Collections_Sitemap() );
 		}
 	}

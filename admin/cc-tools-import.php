@@ -194,6 +194,9 @@ function cc_tools_tax_plan( $value, $field, $before, $settings ) {
 		$mapped       = $settings['term_map'][ $field ][ cc_tools_fold( cc_tools_term_text( $name ) ) ] ?? $settings['term_map'][ $field ][ cc_tools_fold( $name ) ] ?? 0;
 		$term         = $mapped ? get_term( $mapped, $taxonomy ) : cc_tools_term_lookup( $name, $taxonomy );
 		if ( $term instanceof WP_Term ) {
+			if ( 'collections' === $field && (int) $term->term_id === cc_editor_picks_collection_id() ) {
+				throw new RuntimeException( __( 'Use the editors_choice column to set Editor’s Picks membership.', 'comic-calendar' ) );
+			}
 			$terms[] = (int) $term->term_id;
 			continue;
 		}
@@ -361,7 +364,16 @@ function cc_tools_apply_field( WP_Post $comic, $field, $value, $attachment ) {
 				throw new RuntimeException( __( 'A required taxonomy term was removed.', 'comic-calendar' ) );
 			}
 		}
-		$result = wp_set_object_terms( $id, $value, $taxonomy->name );
+		$assigned = $value;
+		if ( 'collections' === $field && '1' === get_post_meta( $id, 'cc_featured', true ) && cc_editor_picks_collection_id() ) {
+			$assigned[] = cc_editor_picks_collection_id();
+		}
+		$result = wp_set_object_terms( $id, $assigned, $taxonomy->name );
+	} elseif ( 'editors_choice' === $field ) {
+		if ( ! cc_set_comic_featured( $id, '1' === $value ) ) {
+			throw new RuntimeException( __( 'Editor’s Picks could not be updated.', 'comic-calendar' ) );
+		}
+		$result = true;
 	} elseif ( isset( $metadata[ $field ] ) ) {
 		$result = update_post_meta( $id, $metadata[ $field ], wp_slash( $value ) );
 	} elseif ( 'image_alt_text' === $field ) {
