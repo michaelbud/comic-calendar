@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.2
+
+- Gave today an outline in the library Calendar and kept the filled highlight for the selected comic.
+- Added gray smileys for future days and an optional date-only indicator for scheduled comics.
+- Removed the Collections dropdown from the Calendar. Collections remain available in the Gallery filter.
+- Eliminated the immediate second request from Random and Star sidebar widgets.
+
 ## 3.1.1
 
 - Kept Share menu text readable and gave links and buttons the same hover and keyboard-focus highlight.
