@@ -331,6 +331,8 @@ function cc_library_render() {
 	$base    = cc_library_context_url();
 	$id      = cc_library_explicit_id();
 	$html    = '<div class="cc-library">';
+	$header  = ! $options['masthead'] && $options['subtitle'] ? ' cc-library-header--subtitle-only' : '';
+	$html   .= '<header class="cc-library-header' . $header . '">';
 	if ( $options['masthead'] ) {
 		$html .= '<h2 class="cc-library-masthead">' . esc_html( $options['masthead'] ) . '</h2>';
 	}
@@ -352,7 +354,7 @@ function cc_library_render() {
 		$html .= '<a href="' . esc_url( cc_library_url( $key, $args, $base ) ) . '"' . ( $key === $view ? ' aria-current="page"' : '' )
 			. '>' . esc_html( $options[ $key . '_label' ] ) . '</a>';
 	}
-	$html .= '</nav>';
+	$html .= '</nav></header>';
 
 	if ( 'gallery' === $view ) {
 		$scope = 1 === $renders ? '' : cc_gallery_shortcode_scope( array( 'instance' => 'library-' . $renders ) );
