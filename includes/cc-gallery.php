@@ -292,7 +292,7 @@ add_filter(
 	3
 );
 
-function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts, $show_collections ) {
+function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts ) {
 	$options = cc_library_options();
 	$query   = wp_parse_url( $base, PHP_URL_QUERY );
 	$hidden  = array();
@@ -326,16 +326,15 @@ function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts, $show_co
 
 		<?php if ( $options['filter_search'] ) : ?>
 			<div class="cc-gallery-search">
-				<input type="search" maxlength="200" name="<?php echo esc_attr( cc_gallery_key( $scope, 'search' ) ); ?>" value="<?php echo esc_attr( $state['search'] ); ?>" aria-label="<?php esc_attr_e( 'Search comics', 'comic-calendar' ); ?>" placeholder="<?php esc_attr_e( 'Search comics, captions and topics...', 'comic-calendar' ); ?>">
+				<input type="search" maxlength="200" name="<?php echo esc_attr( cc_gallery_key( $scope, 'search' ) ); ?>" value="<?php echo esc_attr( $state['search'] ); ?>" aria-label="<?php esc_attr_e( 'Search comics', 'comic-calendar' ); ?>" placeholder="<?php esc_attr_e( 'Search comics', 'comic-calendar' ); ?>">
 				<button type="submit" aria-label="<?php esc_attr_e( 'Search', 'comic-calendar' ); ?>">
-					<span class="cc-gallery-search-label"><?php esc_html_e( 'Search', 'comic-calendar' ); ?></span>
 					<span class="cc-gallery-search-icon" aria-hidden="true"></span>
 				</button>
 			</div>
 		<?php endif; ?>
 
 		<div class="cc-gallery-actions">
-			<details class="cc-gallery-disclosure" name="<?php echo esc_attr( $group ); ?>">
+			<details class="cc-gallery-disclosure">
 				<summary>
 					<?php esc_html_e( 'Filters & sort', 'comic-calendar' ); ?>
 					<?php if ( $active ) : ?>
@@ -355,12 +354,7 @@ function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts, $show_co
 				</div>
 			</details>
 
-			<?php
-			if ( $show_collections ) {
-				echo cc_collections_index( $base, $group, 'gallery', array(), $state['collection'] );
-			}
-			if ( $active || $state['search'] || $state['gallery_page'] > 1 ) :
-				?>
+			<?php if ( $active || $state['search'] || $state['gallery_page'] > 1 ) : ?>
 				<a class="cc-gallery-clear" href="<?php echo esc_url( $clear ); ?>"><?php esc_html_e( 'Clear filters', 'comic-calendar' ); ?></a>
 			<?php endif; ?>
 		</div>
@@ -370,9 +364,9 @@ function cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts, $show_co
 
 function cc_gallery_filter_fields( $state, $scope, $atts, $options, $group ) {
 	$labels = array(
+		'collection' => __( 'Collections', 'comic-calendar' ),
 		'category'   => __( 'Category', 'comic-calendar' ),
 		'tag'        => __( 'Tag', 'comic-calendar' ),
-		'collection' => __( 'Collection', 'comic-calendar' ),
 	);
 	?>
 	<div class="cc-gallery-field-grid">
@@ -406,8 +400,9 @@ function cc_gallery_filter_fields( $state, $scope, $atts, $options, $group ) {
 		<div class="cc-gallery-field">
 			<label for="<?php echo esc_attr( $group . '-sort' ); ?>"><?php esc_html_e( 'Sort by', 'comic-calendar' ); ?></label>
 			<select id="<?php echo esc_attr( $group . '-sort' ); ?>" name="<?php echo esc_attr( cc_gallery_key( $scope, 'sort' ) ); ?>">
+				<option value="" <?php selected( '', cc_library_param( cc_gallery_key( $scope, 'sort' ) ) ); ?>><?php esc_html_e( 'Default order', 'comic-calendar' ); ?></option>
 				<?php foreach ( cc_gallery_sort_labels( $state['collection_term'] ) as $key => $label ) : ?>
-					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $state['sort'], $key ); ?>><?php echo esc_html( $label ); ?></option>
+					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( cc_library_param( cc_gallery_key( $scope, 'sort' ) ), $key ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</div>
@@ -467,8 +462,7 @@ function cc_library_gallery( $atts = array(), $scope = '', $base = '' ) {
 			echo cc_collection_intro( $state['collection_term'] );
 		}
 		if ( $state['filters'] ) {
-			$show_collections = ! $scope;
-			cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts, $show_collections );
+			cc_gallery_filter_form( $state, $scope, $base, $anchor, $atts );
 		}
 		?>
 		<?php if ( $query->posts ) : ?>

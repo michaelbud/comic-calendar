@@ -110,7 +110,7 @@ def browsing(ids):
     html(LIBRARY + "?cc_view=gallery", "Showing 1–2 of 6 comics", "Next page")
     html(LIBRARY + "?cc_view=gallery&cc_gallery_page=2", "Showing 3–4 of 6 comics", "Previous page")
     html(LIBRARY + "?cc_view=gallery&cc_picks=1", "Showing 1–2 of 2 comics", "The Last Word", "A Balanced Approach")
-    html(LIBRARY + "?cc_view=gallery", "cc_collection=editors-picks", "cc_collection=test-desk")
+    html(LIBRARY + "?cc_view=gallery", 'value="editors-picks"', 'value="test-desk"')
     html(LIBRARY + "?cc_view=gallery&cc_collection=editors-picks", "Showing 1–2 of 2 comics", "The Last Word", "A Balanced Approach")
     for search, title in (
         ("magnolia", "The Leap Day Ledger"),

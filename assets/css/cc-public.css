@@ -861,21 +861,30 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 
 .cc-library .cc-library-filters {
+    --cc-control-text: var(--cc-primary, CanvasText);
+    --cc-control-bg: var(--cc-background, Canvas);
+    --cc-control-surface: color-mix(in srgb, var(--cc-control-text) 6%, var(--cc-control-bg));
+    position: relative;
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: .45rem 1.25rem;
-    padding: .75rem 0;
+    align-items: center;
+    gap: .5rem 1rem;
+    padding-block: .6rem;
     margin: 0 0 var(--cc-gallery-gap, 24px);
-    border-block: 1px solid var(--cc-border, #ddd);
-    font-size: .9em;
+    border-block-end: 1px solid var(--cc-border, #ddd);
+    color: var(--cc-control-text);
+    font: 400 .9375rem/1.4 system-ui, sans-serif;
 }
 
 .cc-library .cc-gallery-search {
     display: flex;
-    flex: 1 1 17rem;
+    align-items: center;
+    flex: 1 1 15rem;
     min-inline-size: 0;
-    max-inline-size: 29rem;
+    max-inline-size: 28rem;
+    border: 1px solid var(--cc-border, #ddd);
+    border-radius: 2rem;
+    background: var(--cc-control-surface, Canvas);
 }
 
 .cc-library .cc-library-filters :is(input, select, button) {
@@ -884,58 +893,112 @@ body.cc-lightbox-open { overflow:hidden; }
     font: inherit;
     text-transform: none;
     letter-spacing: normal;
-    border-radius: 0;
     box-shadow: none;
 }
 
-.cc-library .cc-gallery-search input,
-.cc-library .cc-gallery-field-grid :is(input, select) {
+.cc-library .cc-gallery-search input {
+    flex: 1 1 auto;
     inline-size: 100%;
     min-inline-size: 0;
     min-block-size: 2.75rem;
-    padding: .45em .65em;
-    border: 1px solid var(--cc-border, #ddd);
-    color: var(--cc-primary, CanvasText);
-    background-color: var(--cc-background, Canvas);
+    padding-block: .45rem;
+    padding-inline: 0 .85rem;
+    border: 0;
+    border-start-end-radius: 2rem;
+    border-end-end-radius: 2rem;
+    color: inherit;
+    background: transparent;
 }
 
-.cc-library .cc-gallery-search button,
-.cc-library .cc-gallery-apply button {
+.cc-library .cc-gallery-search input::placeholder {
+    color: var(--cc-secondary, #555);
+    opacity: 1;
+}
+
+.cc-library .cc-gallery-search button {
+    display: grid;
+    place-items: center;
+    order: -1;
+    flex: 0 0 2.75rem;
     min-block-size: 2.75rem;
-    padding: .45em .95em;
-    border: 1px solid var(--cc-published-bg, #000);
-    color: var(--cc-published-text, #fff);
-    background: var(--cc-published-bg, #000);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: inherit;
+    background: transparent;
     cursor: pointer;
 }
 
 .cc-library .cc-gallery-search-icon {
-    display: none;
+    position: relative;
+    inline-size: .78rem;
+    block-size: .78rem;
+    margin: 0 .18rem .18rem 0;
+    border: 2px solid currentColor;
+    border-radius: 50%;
 }
 
-.cc-library .cc-gallery-search button:focus-visible,
-.cc-library .cc-gallery-apply button:focus-visible {
-    outline-color: var(--cc-primary, CanvasText);
+.cc-library .cc-gallery-search-icon::after {
+    content: "";
+    position: absolute;
+    top: 90%;
+    left: 90%;
+    inline-size: .39rem;
+    border-block-end: 2px solid currentColor;
+    transform-origin: left center;
+    transform: rotate(45deg);
 }
 
 .cc-library .cc-gallery-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0 1.25rem;
-}
-
-.cc-library .cc-gallery-search + .cc-gallery-actions {
-    flex: 1 1 16rem;
-    justify-content: flex-end;
-}
-
-.cc-library .cc-gallery-disclosure[open] {
-    flex: 1 1 100%;
-}
-
-.cc-library .cc-gallery-search + .cc-gallery-actions .cc-gallery-disclosure[open] > :is(summary, .cc-gallery-disclosure-panel) {
+    align-items: center;
+    gap: .25rem .75rem;
     margin-inline-start: auto;
+}
+
+.cc-library .cc-library-filters .cc-gallery-disclosure > summary {
+    padding: .45rem .9rem;
+    border: 1px solid var(--cc-border, #ddd);
+    border-radius: 2rem;
+    color: inherit;
+    font-weight: 550;
+}
+
+.cc-library .cc-library-filters .cc-gallery-disclosure[open] > summary,
+.cc-library .cc-library-filters .cc-gallery-disclosure > summary:hover,
+.cc-library .cc-gallery-search button:hover {
+    background: var(--cc-control-surface);
+}
+
+.cc-library .cc-library-filters :is(input, select, button, summary, a):focus-visible {
+    outline: 2px solid var(--cc-control-text);
+    outline-offset: 2px;
+}
+
+.cc-library .cc-library-filters .cc-gallery-disclosure-panel {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    inline-size: min(100%, 42rem);
+    margin: .25rem 0 0;
+    padding: 1rem;
+    border: 1px solid var(--cc-border, #ddd);
+    border-radius: 1rem;
+    background: var(--cc-control-bg);
+    box-shadow: 0 .35rem 1rem rgb(0 0 0 / .12);
+}
+
+.cc-library .cc-gallery-field-grid :is(input, select) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+    padding: .4rem .65rem;
+    border: 1px solid var(--cc-border, #ddd);
+    border-radius: .5rem;
+    color: inherit;
+    background: var(--cc-control-bg);
 }
 
 .cc-library .cc-gallery-disclosure summary,
@@ -980,12 +1043,15 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 
 .cc-library .cc-gallery-active-count {
-    color: var(--cc-secondary, #666);
-    font-weight: 400;
-}
-
-.cc-library .cc-gallery-active-count::before {
-    content: "· ";
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 1.3rem;
+    min-block-size: 1.3rem;
+    padding-inline: .18rem;
+    border-radius: 1rem;
+    color: var(--cc-published-text, #fff);
+    background: var(--cc-published-bg, #000);
+    font-size: .75rem;
 }
 
 .cc-library .cc-gallery-clear {
@@ -1003,7 +1069,7 @@ body.cc-lightbox-open { overflow:hidden; }
 
 .cc-library .cc-gallery-field-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
     gap: .8rem 1rem;
 }
 
@@ -1036,7 +1102,14 @@ body.cc-lightbox-open { overflow:hidden; }
 }
 
 .cc-library .cc-gallery-apply button {
+    min-block-size: 2.75rem;
     margin-inline-start: auto;
+    padding: .4rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 2rem;
+    color: var(--cc-published-text, #fff);
+    background: var(--cc-published-bg, #000);
+    cursor: pointer;
 }
 
 .cc-library .cc-gallery-collections > ul {
@@ -1220,19 +1293,25 @@ body.cc-lightbox-open { overflow:hidden; }
     }
 }
 
-@container (max-width: 40rem) {
+@container (max-width: 35rem) {
     .cc-library .cc-gallery-search {
         flex-basis: 100%;
         max-inline-size: none;
     }
 
-    .cc-library .cc-gallery-search + .cc-gallery-actions {
-        flex-basis: 100%;
-        justify-content: flex-start;
+    .cc-library .cc-gallery-actions {
+        margin-inline-start: 0;
     }
 
-    .cc-library .cc-gallery-search + .cc-gallery-actions .cc-gallery-disclosure[open] > :is(summary, .cc-gallery-disclosure-panel) {
-        margin-inline-start: 0;
+    .cc-library .cc-library-filters .cc-gallery-disclosure-panel {
+        position: static;
+        inline-size: 100%;
+        margin-block: .5rem;
+        box-shadow: none;
+    }
+
+    .cc-library .cc-gallery-actions .cc-gallery-disclosure[open] {
+        flex-basis: 100%;
     }
 }
 
@@ -1245,38 +1324,6 @@ body.cc-lightbox-open { overflow:hidden; }
 @container (max-width: 29rem) {
     .cc-library .cc-library-gallery {
         --cc-gallery-layout-columns: 1;
-    }
-
-    .cc-library .cc-gallery-search button {
-        display: grid;
-        place-items: center;
-        flex: 0 0 2.75rem;
-        padding: 0;
-    }
-
-    .cc-library .cc-gallery-search-label {
-        display: none;
-    }
-
-    .cc-library .cc-gallery-search-icon {
-        display: block;
-        position: relative;
-        inline-size: .72rem;
-        block-size: .72rem;
-        margin: 0 .2rem .2rem 0;
-        border: 1.5px solid currentColor;
-        border-radius: 50%;
-    }
-
-    .cc-library .cc-gallery-search-icon::after {
-        content: "";
-        position: absolute;
-        inset-inline-start: 95%;
-        inset-block-start: 85%;
-        inline-size: .4rem;
-        border-block-end: 1.5px solid currentColor;
-        transform-origin: left center;
-        transform: rotate(45deg);
     }
 
     .cc-library .cc-gallery-artwork-missing {

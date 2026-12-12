@@ -215,11 +215,14 @@ def touch_and_no_script(browser, device):
     assert "cc_search=magnolia" in page.url and "cc_filter_year=2024" in page.url and "cc_sort=oldest" in page.url
     gallery.get_by_role("link", name="Clear filters").press("Enter")
 
-    collections = gallery.get_by_text("Collections", exact=True)
+    collections = gallery.get_by_label("Collections", exact=True)
+    expect(collections).to_be_hidden()
     filters.press("Enter")
-    collections.press("Enter")
-    expect(year).to_be_hidden()
-    gallery.get_by_role("link", name="Published Collection").press("Enter")
+    expect(year).to_be_visible()
+    expect(collections).to_be_visible()
+    collections.select_option("test-desk")
+    gallery.get_by_role("button", name="Apply filters").press("Enter")
+    assert "cc_collection=test-desk" in page.url
     expect(gallery.get_by_role("heading", name="Published Collection")).to_be_visible()
     page.get_by_role("navigation", name="Comic library").get_by_role("link", name="Calendar").press("Enter")
     expect(page.locator(".cc-library-month").first).to_be_visible()
