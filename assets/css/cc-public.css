@@ -765,18 +765,23 @@ body.cc-lightbox-open { overflow:hidden; }
     font: inherit;
     text-align: start;
 }
-.cc-comic-share .cc-sharing > :is(a, button) {
+.cc-comic-actions .cc-comic-share .cc-sharing > :is(a, button) {
     min-block-size: 2.5rem;
     box-sizing: border-box;
     align-content: center;
     padding: .4rem .6rem;
     border-radius: .35rem;
+    color: var(--cc-primary, CanvasText);
+    font: inherit;
+    letter-spacing: normal;
     text-align: start;
     text-transform: none;
     text-decoration: none;
 }
-.cc-comic-share .cc-sharing > :is(a, button):hover {
-    background: color-mix(in srgb, currentColor 8%, transparent);
+.cc-comic-actions .cc-comic-share .cc-sharing > :is(a, button):is(:hover, :focus-visible) {
+    color: var(--cc-primary, CanvasText);
+    background: #e8f0fe;
+    background: color-mix(in srgb, #6b9dff 16%, var(--cc-background, Canvas));
 }
 .cc-comic-share .cc-share-feedback {
     padding-inline: .6rem;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1
+
+- Kept Share menu text readable and gave links and buttons the same hover and keyboard-focus highlight.
+
 ## 3.1.0
 
 - Consolidated Copy Link, LinkedIn, Facebook, email, and device sharing into one Share menu beside the comic reactions.
